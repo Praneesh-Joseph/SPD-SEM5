@@ -1,0 +1,88 @@
+# Voice Assistant: task, agreed plan and decisions
+
+Status: **plan agreed, implementation not started** (last updated 2026-12-04).
+Update the status and the "Progress" list below as work happens.
+
+## The task (as given by the user)
+
+Add a voice assistant to the tutor so a student can **ask a question by speaking instead of typing**:
+
+1. Speech to text (STT): convert the spoken question to text. Whisper is already in the project, so use it.
+2. Pass that text to the model, which works out the answer (the normal lecture-grounded answer).
+3. Text to speech (TTS): read the answer aloud.
+
+Note agreed during planning: **Whisper only does speech to text, it cannot speak.** TTS needs a separate engine.
+
+## Decisions (user's answers)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | TTS engine | **Browser `speechSynthesis` first.** Get the whole pipeline working end to end, then consider others (Piper etc.). Keep a `TTS_PROVIDER` setting so others can be added later. |
+| 2 | After speaking | **Send the transcribed question automatically.** The user has further ideas about this for later. |
+| 3 | Recording style | **Click to start, click to stop** (toggle mic button). |
+| 4 | Where | **Only the chat ("Ask the lecture") panel on the Study page.** |
+| 5 | Hands-free mode (auto listen again after the answer) | **Not now.** Finish the basic pipeline first. |
+| 6 | Constraints | None for now. The user will add any later. |
+
+## Agreed pipeline
+
+```
+Mic button (browser MediaRecorder records audio, webm/opus)
+  -> POST /voice/transcribe  (multipart audio)
+  -> faster-whisper on the backend (model loaded once and cached)
+  -> transcript text returned, shown in chat as the user's message
+  -> existing POST /ask flow (retrieval + Qwen, history, citations, fallback, verify all unchanged)
+  -> answer + timestamp chips shown as usual
+  -> browser speechSynthesis reads the answer aloud (cleaned for speech)
+```
+
+Key idea: after transcription the text goes through the **existing `/ask` flow**, so nothing about answering changes.
+
+## What to build
+
+### Backend
+- New package `backend/app/voice/`
+  - `stt.py`: load `faster_whisper.WhisperModel` once (CPU, int8) and cache it; transcribe an uploaded clip. faster-whisper decodes webm/opus itself through PyAV, so ffmpeg is not needed for this step. Return text (plus language and duration).
+  - `tts.py`: TTS provider switch (`browser` now; `piper` later) and `speech_text(answer)` that removes `[1]`-style citation markers and the "not covered in this lecture" prefix.
+- `backend/app/main.py`
+  - `POST /voice/transcribe` -> `{ "text": ..., "language": ..., "duration": ... }`; clear 400 errors for empty audio or nothing heard.
+  - (`POST /voice/speak` only when a backend TTS such as Piper is added later.)
+  - Add a `voice` section to `/health` (STT model, TTS provider) so the UI knows what is available.
+- `backend/app/config.py` and `.env` / `.env.example`, new settings:
+  - `VOICE_STT_MODEL` (default `base`; `tiny` is faster)
+  - `VOICE_LANGUAGE=en`
+  - `TTS_PROVIDER=browser`
+- Tests in `backend/tests/test_voice.py` with a fake Whisper model (like the other offline tests).
+
+### Frontend
+- `frontend/src/api.js`: `transcribe(blob)`.
+- `frontend/src/components/AskPanel.jsx`:
+  - Mic button next to **Ask**: click to record, click to stop; states "Listening..." and "Transcribing...".
+  - Transcript is sent automatically through the existing `send()`.
+  - "Read answers aloud" toggle, replay button per answer, stop speaking button (browser `speechSynthesis`).
+  - Clear messages for mic permission denied, no microphone, nothing heard.
+- Styles in `frontend/src/styles.css`.
+
+### Docs
+- Short "Voice assistant" section in `README.md`.
+
+## Later (explicitly postponed)
+- Better TTS engine (Piper, local and natural sounding), via `TTS_PROVIDER`.
+- User's own ideas about what happens after speaking (instead of auto-send).
+- Hands-free conversation mode.
+
+## Environment notes (this dev machine)
+- Windows 11, 8 GB RAM, no GPU. Python 3.11 is run as `python` (not `py`).
+- `backend/.env` uses the low-end settings: `qwen3.5:2b`, `LLM_NUM_CTX=4096`, `WHISPER_MODEL=base`, `FALLBACK_PROVIDER=gemini,groq`.
+- Run tests from inside `backend/`: `.venv\Scripts\python.exe -m pytest -q tests`.
+  Two tests fail only because of the low-end `.env` (`test_health_reports_fallback`, `test_ollama_payload_and_thinking_removed`); 56 others pass.
+- Start the app with `python start.py` from the project root.
+
+## Progress
+- [ ] Backend STT module + endpoint
+- [ ] Settings + health
+- [ ] Backend tests
+- [ ] Frontend mic button + auto-send
+- [ ] Frontend read-aloud (browser TTS)
+- [ ] README section
+- [ ] End-to-end check on the real app

@@ -1,0 +1,162 @@
+[
+  {
+    "start": 0.0,
+    "end": 6.36,
+    "text": "Assembly, a low-level programming language designed to simplify the instructions fed into a computer's CPU."
+  },
+  {
+    "start": 6.36,
+    "end": 12.66,
+    "text": "In other words, it's a human readable abstraction on top of machine code, so programmers don't have to manually count ones and zeros."
+  },
+  {
+    "start": 12.66,
+    "end": 18.96,
+    "text": "The first assembly language was created by Kathleen Booth in 1947 for the all-purpose electronic computer."
+  },
+  {
+    "start": 18.96,
+    "end": 25.42,
+    "text": "Over the next decade, it evolved into many different formats to power the supercomputers of the day, like the IBM 7090,"
+  },
+  {
+    "start": 25.42,
+    "end": 33.98,
+    "text": "which had a $20 million price tag in today's dollars, writing code and assembly was standard until the emergence of high-level languages like Fortran a few years later."
+  },
+  {
+    "start": 33.98,
+    "end": 40.34,
+    "text": "However, assembly is still used today for direct access to the bare metal hardware and to address low-level performance issues,"
+  },
+  {
+    "start": 40.34,
+    "end": 46.22,
+    "text": "often on device drivers and embedded systems, and it's also used to run native software in a web browser via web assembly."
+  },
+  {
+    "start": 46.22,
+    "end": 55.38,
+    "text": "What's tricky is that each assembly language only works on a specific CPU architecture, like ARM for Apple Silicon and Raspberry Pi or X86 for Intel chips."
+  },
+  {
+    "start": 55.38,
+    "end": 59.86,
+    "text": "To get started, you'll first need an assembler, like the Netwide Assembly for X86 chips."
+  },
+  {
+    "start": 59.86,
+    "end": 62.7,
+    "text": "An assembly program is divided into three sections."
+  },
+  {
+    "start": 62.7,
+    "end": 65.38,
+    "text": "The text section contains the actual logic for the program."
+  },
+  {
+    "start": 65.38,
+    "end": 69.74,
+    "text": "By convention, it contains an entry point called start, which is where the code will start executing."
+  },
+  {
+    "start": 69.74,
+    "end": 75.02,
+    "text": "Next, we have the block starting symbol section, which contains variables that might change throughout the lifecycle of the app."
+  },
+  {
+    "start": 75.02,
+    "end": 79.7,
+    "text": "And finally, the data section is where we can initialize constants or data that does not change."
+  },
+  {
+    "start": 79.7,
+    "end": 86.34,
+    "text": "To declare a constant like a string, we start with a label, then use db for defined byte to place the hello world string into memory."
+  },
+  {
+    "start": 86.34,
+    "end": 90.98,
+    "text": "By itself, it doesn't do anything, and to print it to the standard output, we will also need its length."
+  },
+  {
+    "start": 90.98,
+    "end": 93.78,
+    "text": "We can use a quate to convert a symbol into a constant."
+  },
+  {
+    "start": 93.78,
+    "end": 98.22,
+    "text": "The dollar sign will subtract the current position from the hello label, providing the length of the string."
+  },
+  {
+    "start": 98.22,
+    "end": 100.66,
+    "text": "And now these constants can be referenced from the start label."
+  },
+  {
+    "start": 100.66,
+    "end": 107.5,
+    "text": "In the main program, each line of code contains an instruction, along with one or more operands, and there are hundreds of instructions built into the language."
+  },
+  {
+    "start": 107.54,
+    "end": 116.3,
+    "text": "Now to perform operations quickly, the CPU has a limited number of registers, which are like 64-bit chunks of memory, built directly into the CPU instead of the RAM."
+  },
+  {
+    "start": 116.3,
+    "end": 122.62,
+    "text": "We can insert data into a register with the move instruction by providing operands for the register name and the data to store there."
+  },
+  {
+    "start": 122.62,
+    "end": 126.58,
+    "text": "In this case, number one is used because it corresponds to system right on Linux."
+  },
+  {
+    "start": 126.58,
+    "end": 134.02,
+    "text": "Next, we need to tell the system where to write, in which case we'll move one into the RDI register, which corresponds to the standard output in the terminal."
+  },
+  {
+    "start": 134.02,
+    "end": 137.02,
+    "text": "The next register stores the message to write, along with its length."
+  },
+  {
+    "start": 137.1,
+    "end": 141.02,
+    "text": "Now execute the code stored in the CPU, by calling the operating system kernel."
+  },
+  {
+    "start": 141.02,
+    "end": 144.34,
+    "text": "Almost done, but we'll get a segmentation followed if we try to run it at this point."
+  },
+  {
+    "start": 144.34,
+    "end": 149.06,
+    "text": "Update the racks register with 60 for system exit, and provide an error code of 0 for success."
+  },
+  {
+    "start": 149.06,
+    "end": 155.58,
+    "text": "Now use the assembler to compile or assemble your code into an object file, then use the linker to convert it into the final executable."
+  },
+  {
+    "start": 155.58,
+    "end": 157.9,
+    "text": "This has been assembly language in 100 seconds."
+  },
+  {
+    "start": 157.9,
+    "end": 161.14,
+    "text": "If you want to see more short videos like this, hit the like button and subscribe."
+  },
+  {
+    "start": 161.14,
+    "end": 163.7,
+    "text": "Thanks for watching, and I will see you in the next one."
+  }
+]

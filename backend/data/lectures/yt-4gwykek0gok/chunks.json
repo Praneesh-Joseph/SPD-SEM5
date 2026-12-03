@@ -1,0 +1,65 @@
+[
+  {
+    "id": "yt-4gwykek0gok_001",
+    "lecture_id": "yt-4gwykek0gok",
+    "text": "Assembly, a low-level programming language designed to simplify the instructions fed into a computer's CPU. In other words, it's a human readable abstraction on top of machine code, so programmers don't have to manually count ones and zeros. The first assembly language was created by Kathleen Booth in 1947 for the all-purpose electronic computer. Over the next decade, it evolved into many different formats to power the supercomputers of the day, like the IBM 7090,",
+    "slide_text": "",
+    "start": 0.0,
+    "end": 25.42,
+    "concept": "assembly language"
+  },
+  {
+    "id": "yt-4gwykek0gok_002",
+    "lecture_id": "yt-4gwykek0gok",
+    "text": "which had a $20 million price tag in today's dollars, writing code and assembly was standard until the emergence of high-level languages like Fortran a few years later. However, assembly is still used today for direct access to the bare metal hardware and to address low-level performance issues, often on device drivers and embedded systems, and it's also used to run native software in a web browser via web assembly. What's tricky is that each assembly language only works on a specific CPU architecture, like ARM for Apple Silicon and Raspberry Pi or X86 for Intel chips.",
+    "slide_text": "",
+    "start": 25.42,
+    "end": 55.38,
+    "concept": "hardware access"
+  },
+  {
+    "id": "yt-4gwykek0gok_003",
+    "lecture_id": "yt-4gwykek0gok",
+    "text": "To get started, you'll first need an assembler, like the Netwide Assembly for X86 chips. An assembly program is divided into three sections. The text section contains the actual logic for the program. By convention, it contains an entry point called start, which is where the code will start executing. Next, we have the block starting symbol section, which contains variables that might change throughout the lifecycle of the app. And finally, the data section is where we can initialize constants or data that does not change.",
+    "slide_text": "",
+    "start": 55.38,
+    "end": 79.7,
+    "concept": "program structure"
+  },
+  {
+    "id": "yt-4gwykek0gok_004",
+    "lecture_id": "yt-4gwykek0gok",
+    "text": "To declare a constant like a string, we start with a label, then use db for defined byte to place the hello world string into memory. By itself, it doesn't do anything, and to print it to the standard output, we will also need its length. We can use a quate to convert a symbol into a constant. The dollar sign will subtract the current position from the hello label, providing the length of the string. And now these constants can be referenced from the start label.",
+    "slide_text": "",
+    "start": 79.7,
+    "end": 100.66,
+    "concept": "string constants"
+  },
+  {
+    "id": "yt-4gwykek0gok_005",
+    "lecture_id": "yt-4gwykek0gok",
+    "text": "In the main program, each line of code contains an instruction, along with one or more operands, and there are hundreds of instructions built into the language. Now to perform operations quickly, the CPU has a limited number of registers, which are like 64-bit chunks of memory, built directly into the CPU instead of the RAM. We can insert data into a register with the move instruction by providing operands for the register name and the data to store there.",
+    "slide_text": "",
+    "start": 100.66,
+    "end": 122.62,
+    "concept": "registers"
+  },
+  {
+    "id": "yt-4gwykek0gok_006",
+    "lecture_id": "yt-4gwykek0gok",
+    "text": "In this case, number one is used because it corresponds to system right on Linux. Next, we need to tell the system where to write, in which case we'll move one into the RDI register, which corresponds to the standard output in the terminal. The next register stores the message to write, along with its length. Now execute the code stored in the CPU, by calling the operating system kernel. Almost done, but we'll get a segmentation followed if we try to run it at this point. Update the racks register with 60 for system exit, and provide an error code of 0 for success.",
+    "slide_text": "",
+    "start": 122.62,
+    "end": 149.06,
+    "concept": "system calls"
+  },
+  {
+    "id": "yt-4gwykek0gok_007",
+    "lecture_id": "yt-4gwykek0gok",
+    "text": "Now use the assembler to compile or assemble your code into an object file, then use the linker to convert it into the final executable. This has been assembly language in 100 seconds. If you want to see more short videos like this, hit the like button and subscribe. Thanks for watching, and I will see you in the next one.",
+    "slide_text": "",
+    "start": 149.06,
+    "end": 163.7,
+    "concept": "compilation"
+  }
+]
