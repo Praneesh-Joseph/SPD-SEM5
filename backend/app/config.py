@@ -52,6 +52,11 @@ class Settings:
     scene_threshold: float = float(_get("SCENE_THRESHOLD", "0.01"))
     max_chunk_seconds: float = float(_get("MAX_CHUNK_SECONDS", "90"))
 
+    # Voice assistant (app/voice): speech-to-text model for spoken questions, and who reads answers aloud
+    voice_stt_model: str = _get("VOICE_STT_MODEL", "base")
+    voice_language: str = _get("VOICE_LANGUAGE", "en")
+    tts_provider: str = _get("TTS_PROVIDER", "browser").lower()
+
     data_dir: Path = Path(_get("DATA_DIR", str(BACKEND_DIR / "data"))).resolve()
     top_k: int = int(_get("TOP_K", "4"))
     cors_origins: str = _get("CORS_ORIGINS", "http://localhost:5173")

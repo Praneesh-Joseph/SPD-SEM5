@@ -100,6 +100,8 @@ def health():
         "llm_status": _ollama_status() if settings.llm_provider == "ollama" else "ready",
         "chunks": len(_retriever().chunks),
         "fallback": _fallback_status(),
+        "voice": {"stt_model": settings.voice_stt_model, "language": settings.voice_language,
+                  "tts_provider": settings.tts_provider},
     }
 
 
@@ -109,6 +111,27 @@ def _fallback_status() -> dict:
     cfg = fallback.config()
     return {"provider": cfg.provider, "model": cfg.model, "label": cfg.label, "ready": cfg.ready, "problem": cfg.problem,
             "chain": fallback.status()}
+
+
+# ---------------- voice ----------------
+MAX_AUDIO_BYTES = 25 * 1024 * 1024
+
+
+@app.post("/voice/transcribe")
+async def voice_transcribe(audio: UploadFile = File(...)):
+    """Speech to text for a spoken question. The UI then sends the text through the normal /ask flow."""
+    from fastapi.concurrency import run_in_threadpool
+    from .voice import stt
+
+    data = await audio.read()
+    if len(data) > MAX_AUDIO_BYTES:
+        raise HTTPException(413, "The recording is too large.")
+    try:
+        return await run_in_threadpool(stt.transcribe_clip, data)
+    except stt.NothingHeard as exc:
+        raise HTTPException(400, str(exc))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
 
 
 @app.post("/reindex")
