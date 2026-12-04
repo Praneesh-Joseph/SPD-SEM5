@@ -152,6 +152,24 @@ A video file works the same way:
 python -m app.rag.ingest ~/Downloads/lecture1.mp4 --id lec2 --title "Lecture 2"
 ```
 
+## Voice assistant
+
+In the "Ask the lecture" chat on the Study page, click the 🎤 button, speak your question, and click it again
+to stop. The recording is turned into text by Whisper on your own machine (`POST /voice/transcribe`), sent through
+the normal question flow, and the answer is read aloud by the browser. Use "Read aloud" / "Stop" under an answer
+to replay it, or untick "Read answers aloud" to turn it off.
+
+Settings in `backend/.env` (all optional):
+
+```
+VOICE_STT_MODEL=base     # tiny = faster, base = better
+VOICE_LANGUAGE=en
+TTS_PROVIDER=browser     # the browser speaks; other voices can be added later
+```
+
+The first spoken question downloads the Whisper model (about 150 MB for `base`). The microphone needs
+`http://localhost` (or https) and the browser's permission.
+
 ## Answers for questions outside the lectures
 
 By default the tutor only answers from your lectures. To also answer other questions, connect a second model. The reply then starts with "[It was not covered in this lecture, but this is the answer to your question]" so it is clear the answer did not come from the lecture. Only the question and the last few chat messages are sent to that service, never the lecture text.

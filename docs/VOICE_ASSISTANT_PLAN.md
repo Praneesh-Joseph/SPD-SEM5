@@ -1,6 +1,6 @@
 # Voice Assistant: task, agreed plan and decisions
 
-Status: **plan agreed, implementation not started** (last updated 2026-12-04).
+Status: **phase 1 implemented on branch `voice-assistant`; only the real speak-and-listen check in the app is left** (last updated 2026-12-04).
 Update the status and the "Progress" list below as work happens.
 
 ## The task (as given by the user)
@@ -79,10 +79,10 @@ Key idea: after transcription the text goes through the **existing `/ask` flow**
 - Start the app with `python start.py` from the project root.
 
 ## Progress
-- [ ] Backend STT module + endpoint
-- [ ] Settings + health
-- [ ] Backend tests
-- [ ] Frontend mic button + auto-send
-- [ ] Frontend read-aloud (browser TTS)
-- [ ] README section
+- [x] Backend STT module + endpoint
+- [x] Settings + health
+- [x] Backend tests
+- [x] Frontend mic button + auto-send
+- [x] Frontend read-aloud (browser TTS)
+- [x] README section
 - [ ] End-to-end check on the real app
