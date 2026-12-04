@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api, fmtTime } from "../api.js";
 import { IconPlay } from "./Icons.jsx";
+import { canSpeak, speak, stopSpeaking } from "../speech.js";
 
 const GENERAL_PREFIX = "[It was not covered in this lecture, but this is the answer to your question]";
 
@@ -16,6 +17,17 @@ export default function AskPanel({ studentId, onSeek, messages, setMessages, sug
   const [voice, setVoice] = useState("idle");
   const [voiceError, setVoiceError] = useState("");
   const recorderRef = useRef(null);
+  const [readAloud, setReadAloud] = useState(() => localStorage.getItem("readAloud") !== "off");
+  const [speakingIdx, setSpeakingIdx] = useState(null); // message being read, or -1 for the newest
+  const readAloudRef = useRef(readAloud);
+  readAloudRef.current = readAloud;
+
+  const say = (answer, key) => speak(answer, { onStart: () => setSpeakingIdx(key), onEnd: () => setSpeakingIdx(null) });
+  const toggleReadAloud = (on) => {
+    setReadAloud(on);
+    localStorage.setItem("readAloud", on ? "on" : "off");
+    if (!on) { stopSpeaking(); setSpeakingIdx(null); }
+  };
   const sendRef = useRef(null);
 
   useEffect(() => {
@@ -34,6 +46,7 @@ export default function AskPanel({ studentId, onSeek, messages, setMessages, sug
       );
       const res = await api.ask(q, studentId, verify, history);
       setMessages((m) => [...m, { role: "tutor", ...res }]);
+      if (readAloudRef.current && res.answer) say(res.answer, messages.length + 1);
     } catch (err) {
       setMessages((m) => [...m, { role: "tutor", answer: `Something went wrong: ${err.message}`, citations: [], error: true }]);
     } finally {
@@ -47,6 +60,7 @@ export default function AskPanel({ studentId, onSeek, messages, setMessages, sug
 
   const toggleMic = async () => {
     setVoiceError("");
+    stopSpeaking();
     if (voice === "listening") {
       recorderRef.current?.stop();
       return;
@@ -91,6 +105,7 @@ export default function AskPanel({ studentId, onSeek, messages, setMessages, sug
   };
 
   useEffect(() => () => {
+    stopSpeaking();
     const r = recorderRef.current;
     if (r && r.state !== "inactive") {
       r.onstop = null;
@@ -143,6 +158,13 @@ export default function AskPanel({ studentId, onSeek, messages, setMessages, sug
                 <p>{m.answer.replace(/\s*\[\d+(?:\s*,\s*\d+)*\]/g, "")}</p>
               )}
               {m.note && <p className="muted small note">{m.note}</p>}
+              {canSpeak() && !m.error && m.answer && (
+                speakingIdx === i ? (
+                  <button className="link speak-btn" onClick={() => { stopSpeaking(); setSpeakingIdx(null); }}>■ Stop</button>
+                ) : (
+                  <button className="link speak-btn" onClick={() => say(m.answer, i)}>🔊 Read aloud</button>
+                )
+              )}
               {m.citations?.length > 0 && (
                 <div className="citations">
                   {m.citations.map((c) => (
@@ -179,6 +201,12 @@ export default function AskPanel({ studentId, onSeek, messages, setMessages, sug
         <input type="checkbox" checked={verify} onChange={(e) => setVerify(e.target.checked)} />
         Check each sentence against the lecture (slower)
       </label>
+      {canSpeak() && (
+        <label className="check small">
+          <input type="checkbox" checked={readAloud} onChange={(e) => toggleReadAloud(e.target.checked)} />
+          Read answers aloud
+        </label>
+      )}
     </div>
   );
 }
