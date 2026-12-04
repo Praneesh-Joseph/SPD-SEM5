@@ -30,6 +30,11 @@ export const api = {
   quiz: (concept, n, studentId) => post("/quiz", { concept, n, student_id: studentId }),
   answer: (studentId, questionId, choice) => post("/answer", { student_id: studentId, question_id: questionId, choice }),
   next: (studentId) => post("/next", { student_id: studentId }),
+  transcribe: (blob) => {
+    const form = new FormData();
+    form.append("audio", blob, "question.webm");
+    return request("/voice/transcribe", { method: "POST", body: form });
+  },
   upload: (file, lectureId, title) => {
     const form = new FormData();
     form.append("file", file);

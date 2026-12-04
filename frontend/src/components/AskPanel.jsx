@@ -12,6 +12,11 @@ export default function AskPanel({ studentId, onSeek, messages, setMessages, sug
   const [verify, setVerify] = useState(false);
   const [busy, setBusy] = useState(false);
   const endRef = useRef(null);
+  // voice: idle -> listening -> transcribing -> idle
+  const [voice, setVoice] = useState("idle");
+  const [voiceError, setVoiceError] = useState("");
+  const recorderRef = useRef(null);
+  const sendRef = useRef(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "nearest" });
@@ -35,6 +40,64 @@ export default function AskPanel({ studentId, onSeek, messages, setMessages, sug
       setBusy(false);
     }
   };
+
+  sendRef.current = send;
+
+  const stopMic = (recorder) => recorder.stream.getTracks().forEach((t) => t.stop());
+
+  const toggleMic = async () => {
+    setVoiceError("");
+    if (voice === "listening") {
+      recorderRef.current?.stop();
+      return;
+    }
+    if (voice !== "idle" || busy) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setVoiceError("This browser cannot record audio. Try Chrome, Edge or Firefox.");
+      return;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (err) {
+      setVoiceError(
+        err.name === "NotAllowedError" || err.name === "SecurityError"
+          ? "Microphone access was blocked. Allow it in the browser's address bar and try again."
+          : err.name === "NotFoundError" || err.name === "OverconstrainedError"
+          ? "No microphone found. Plug one in and try again."
+          : `Could not start the microphone: ${err.message}`
+      );
+      return;
+    }
+    const recorder = new MediaRecorder(stream);
+    const chunks = [];
+    recorder.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
+    recorder.onstop = async () => {
+      stopMic(recorder);
+      recorderRef.current = null;
+      setVoice("transcribing");
+      try {
+        const { text } = await api.transcribe(new Blob(chunks, { type: recorder.mimeType || "audio/webm" }));
+        setVoice("idle");
+        sendRef.current(text);
+      } catch (err) {
+        setVoice("idle");
+        setVoiceError(err.message);
+      }
+    };
+    recorderRef.current = recorder;
+    recorder.start();
+    setVoice("listening");
+  };
+
+  useEffect(() => () => {
+    const r = recorderRef.current;
+    if (r && r.state !== "inactive") {
+      r.onstop = null;
+      r.stop();
+      stopMic(r);
+    }
+  }, []);
 
   return (
     <div className="card ask">
@@ -97,8 +160,21 @@ export default function AskPanel({ studentId, onSeek, messages, setMessages, sug
       </div>
       <form className="ask-form" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about the lecture…" />
+        <button
+          type="button"
+          className={`mic ${voice}`}
+          onClick={toggleMic}
+          disabled={busy || voice === "transcribing"}
+          title={voice === "listening" ? "Click to stop and send" : "Click to ask by voice"}
+          aria-label="Ask by voice"
+        >
+          {voice === "listening" ? "■" : "🎤"}
+        </button>
         <button type="submit" className="primary" disabled={busy}>Ask</button>
       </form>
+      {voice === "listening" && <p className="voice-status small"><span className="rec-dot" />Listening… click the mic again to send</p>}
+      {voice === "transcribing" && <p className="voice-status small"><span className="spinner" />Transcribing…</p>}
+      {voiceError && <p className="voice-error small">{voiceError}</p>}
       <label className="check small">
         <input type="checkbox" checked={verify} onChange={(e) => setVerify(e.target.checked)} />
         Check each sentence against the lecture (slower)
