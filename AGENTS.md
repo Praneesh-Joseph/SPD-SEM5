@@ -4,9 +4,18 @@
 - **Active repo**: This folder (`AI-Tutor-main1`) is the active working repository. (Sibling folder `../AI-TUTOR-main` is a read-only reference snapshot of a teammate's updates that were merged here on 2026-12-15.)
 - **Branches & tags**:
   - `main` and tag `baseline-working`: Untouched baseline install before the voice assistant.
-  - `voice-assistant` (**current active branch**): Contains Voice Assistant Phase 1 + merged Subjects & Document Materials features + Phase 2 Hands-Free Conversation (Web Audio VAD silence detection + local Whisper `"stop"` barge-in while TTS speaks).
+  - `voice-assistant` (**current active branch**): Contains Voice Assistant Phase 1 + merged Subjects & Document Materials features + Phase 2 Hands-Free Conversation (verified working end-to-end by user on 2026-12-15).
+  - Tag `voice-assistant-handsfree`: Verified working Phase 1 + merged Subjects/Documents + Phase 2 Hands-Free & `"stop"` barge-in (`git reset --hard voice-assistant-handsfree`).
   - Tag `voice-assistant-merged` (`1f9b8f4`): Phase 1 voice assistant + merged Subjects/Documents right before Phase 2 hands-free (`git reset --hard voice-assistant-merged`).
   - Tag `voice-assistant-before-merge` (`ad34a23`): Exact working `voice-assistant` commit right before the teammate merge, kept for one-command rollback (`git reset --hard voice-assistant-before-merge`).
+
+## Recorded User Decisions (Summary)
+- **Phase 1 Voice Assistant**: Use existing backend `faster-whisper` (CPU, int8) for STT; browser native `speechSynthesis` first for TTS (with `TTS_PROVIDER=browser` config switch for future engines like Piper); auto-send transcribed question; Study page chat panel only (`AskPanel.jsx`); hands-free postponed to Phase 2.
+- **Phase 2 Hands-Free Conversation & `"stop"` Barge-In (Verified Working)**:
+  1. **`"stop"` detection during TTS**: Given Option A (Chrome/Edge `webkitSpeechRecognition`), Option B (100% local `faster-whisper` short-clip check), and Option C (Hybrid), user chose **Option B** so it works across all browsers offline.
+  2. **UI button behavior**: Given a separate Hands-Free toggle vs. reusing the single `🎤` button, user chose **reusing the single `🎤` / `■` button** — `🎤` starts continuous hands-free mode with auto silence detection, and `■` exits hands-free mode completely and turns off the microphone hardware (`track.stop()`).
+  3. **Exiting hands-free vs. interrupting speech**: Saying `"stop"` while TTS is speaking interrupts the current answer and keeps listening for the next prompt; clicking the `■` UI button exits hands-free mode completely.
+  4. **Silence threshold**: User delegated pause timing to agent (~1.4s silence after speech via adaptive Web Audio `AnalyserNode` VAD; user verified it works as intended).
 
 ## Ongoing Task & Next Features
 - Read `docs/VOICE_ASSISTANT_PLAN.md` (decisions, environment notes, checklist) and `docs/VOICE_ASSISTANT_FINAL_PIPELINE.md` (approved Phase 1 pipeline + postponed Phase 2 extensions) before working on or answering questions about the voice assistant, and keep their status and progress lists up to date.

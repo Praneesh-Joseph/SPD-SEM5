@@ -1,7 +1,8 @@
 # Voice Assistant: FINAL APPROVED PIPELINE (Phase 1 + Phase 2 Hands-Free)
 
-Status: **Phase 1 + Phase 2 Hands-Free Mode (with `"stop"` barge-in) implemented on branch `voice-assistant` (2026-12-15).**
+Status: **Phase 1 + Phase 2 Hands-Free Mode (with `"stop"` barge-in) implemented and verified end-to-end on branch `voice-assistant` (2026-12-15).**
 Rollback tags on `voice-assistant`:
+- `voice-assistant-handsfree`: Verified working Phase 1 + merged Subjects/Documents + Phase 2 Hands-Free & `"stop"` barge-in.
 - `voice-assistant-merged` (`1f9b8f4`): Phase 1 voice + merged Subjects/Documents (before Phase 2 hands-free).
 - `voice-assistant-before-merge` (`ad34a23`): Phase 1 voice before the teammate merge.
 - `baseline-working` (`main`): Original untouched baseline.

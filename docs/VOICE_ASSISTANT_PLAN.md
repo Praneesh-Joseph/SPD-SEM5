@@ -1,6 +1,6 @@
 # Voice Assistant: task, agreed plan and decisions
 
-Status: **Phase 1 + Phase 2 Hands-Free Mode (with `"stop"` barge-in) implemented on branch `voice-assistant`** (last updated 2026-12-15).
+Status: **Phase 1 + Phase 2 Hands-Free Mode (with `"stop"` barge-in) implemented and verified end-to-end by user on branch `voice-assistant`** (last updated 2026-12-15).
 Update the status and the "Progress" list below as work happens.
 
 ## The task (as given by the user)
@@ -21,8 +21,17 @@ Note agreed during planning: **Whisper only does speech to text, it cannot speak
 | 2 | After speaking | **Send the transcribed question automatically.** The user has further ideas about this for later. |
 | 3 | Recording style | **Phase 1:** Click to start, click to stop. **Phase 2 (active):** Single 🎤 button starts hands-free mode with automatic silence detection (~1.4s pause); clicking ■ exits hands-free mode and releases the mic. |
 | 4 | Where | **Only the chat ("Ask your materials") panel on the Study page.** |
-| 5 | Hands-free mode (auto listen + `"stop"` barge-in) | **Implemented in Phase 2.** Auto-listens again after TTS finishes, and listens in the background *while* TTS speaks (Option B: local `faster-whisper` short-burst check) so saying `"stop"` interrupts speech and listens for the next prompt. |
+| 5 | Hands-free mode (auto listen + `"stop"` barge-in) | **Phase 1:** Postponed ("Not now"). **Phase 2:** Implemented and verified (see Phase 2 decision table below). |
 | 6 | Constraints | None for now. The user will add any later. |
+
+## Phase 2 Decisions: Hands-Free Conversation & `"stop"` Barge-In (2026-12-15)
+
+| # | Aspect | Options Presented | User's Selection |
+|---|---|---|---|
+| 1 | **`"stop"` keyword detection while TTS is speaking** | **Option A:** Browser `webkitSpeechRecognition` for `"stop"` + Whisper for questions (fast ~0.3s, Chrome/Edge online only)<br>**Option B:** 100% local `faster-whisper` short-clip check (~1.5s, offline & works in all browsers)<br>**Option C:** Hybrid (Option A in Chrome/Edge with Option B fallback) | **Option B for now** — 100% local `faster-whisper` short-clip check because it works consistently regardless of which browser is used (with speaker-echo filtering against the tutor's own spoken answer). |
+| 2 | **UI control to start/stop Hands-Free** | Separate "Hands-free" toggle button alongside the manual 🎤 button **vs.** using the single existing 🎤 / ■ button itself | **Use the single existing `🎤` / `■` button.** Clicking `🎤` starts hands-free mode (app auto-detects end of speech via silence and continues the conversation loop); clicking `■` at any stage exits hands-free mode completely and stops listening to the microphone (`track.stop()`). |
+| 3 | **How to exit Hands-Free Mode** | Voice exit phrase (e.g. `"exit hands free"` / `"stop listening"`) + UI button **vs.** UI `■` Stop button only (while voice `"stop"` only interrupts current TTS and keeps listening for the next prompt) | **UI `■` Stop button exits hands-free mode** (covered by Decision #2). Saying `"stop"` by voice interrupts TTS playback and stays in hands-free mode listening for the next prompt. |
+| 4 | **Silence pause threshold (auto end-of-speech)** | Tunable pause length (~1.3–1.5s) vs. custom duration | **Agent's recommended default (~1.4 seconds of silence** via adaptive Web Audio `AnalyserNode` VAD, verified working smoothly in the live app). |
 
 ## Agreed pipeline
 
@@ -86,4 +95,4 @@ Key idea: after transcription the text goes through the **existing `/ask` flow**
 - [x] README section
 - [x] Phase 2: Hands-free conversation (Web Audio VAD silence detection + continuous loop + full mic shutdown on ■)
 - [x] Phase 2: `"stop"` keyword barge-in during TTS playback (browser-agnostic local `faster-whisper` short-clip check + echo guard)
-- [ ] End-to-end check on the real app
+- [x] End-to-end check on the real app (verified working by user on 2026-12-15: auto-send on silence, `"stop"` barge-in during TTS, continuous listening, and clean mic stop on `■`)
