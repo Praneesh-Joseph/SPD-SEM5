@@ -1,7 +1,7 @@
 # Voice Assistant: FINAL APPROVED PIPELINE (phase 1)
 
-Status: **approved by the user (2026-12-04). Not implemented yet.**
-Implementation will be started by the user in a NEW chat, only when they ask. Do not start before that.
+Status: **Phase 1 implemented on branch `voice-assistant` and merged with subject & document materials support (2026-12-15).**
+Phase 2 extensions or other new features will be started by the user in a new chat when they ask. Do not start before that.
 Background, decisions and progress checklist: `docs/VOICE_ASSISTANT_PLAN.md`.
 
 ## Phase 1 pipeline (build this first, finish it completely)
