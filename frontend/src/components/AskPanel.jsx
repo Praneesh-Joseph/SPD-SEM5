@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { api, fmtTime } from "../api.js";
+import { api, fmtLoc } from "../api.js";
 import { IconPlay } from "./Icons.jsx";
 import { canSpeak, speak, stopSpeaking } from "../speech.js";
 
@@ -8,7 +8,7 @@ const GENERAL_PREFIX = "[It was not covered in this lecture, but this is the ans
 // Chat with the lecture. Every answer links to the exact timestamps it came from.
 // "Check claims" runs the trust layer and marks each sentence supported or not.
 // Messages live in App so the chat survives switching pages.
-export default function AskPanel({ studentId, onSeek, messages, setMessages, suggestions = [] }) {
+export default function AskPanel({ studentId, onSeek, messages, setMessages, suggestions = [], subject = "" }) {
   const [question, setQuestion] = useState("");
   const [verify, setVerify] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -44,7 +44,7 @@ export default function AskPanel({ studentId, onSeek, messages, setMessages, sug
       const history = messages.slice(-6).map((m) =>
         m.role === "user" ? { role: "user", content: m.text } : { role: "assistant", content: m.answer || "" }
       );
-      const res = await api.ask(q, studentId, verify, history);
+      const res = await api.ask(q, studentId, verify, history, subject);
       setMessages((m) => [...m, { role: "tutor", ...res }]);
       if (readAloudRef.current && res.answer) say(res.answer, messages.length + 1);
     } catch (err) {
@@ -117,13 +117,16 @@ export default function AskPanel({ studentId, onSeek, messages, setMessages, sug
   return (
     <div className="card ask">
       <div className="card-head">
-        <h3>Ask the lecture</h3>
+        <h3>{subject ? `Ask about ${subject}` : "Ask your materials"}</h3>
         {messages.length > 0 && <button className="link" onClick={() => setMessages([])}>Clear</button>}
       </div>
       <div className="messages">
         {messages.length === 0 && (
           <div className="empty">
-            <p>Answers come only from this course's lectures, with a timestamp you can click.</p>
+            <p>
+              Answers come only from {subject ? `the ${subject} materials` : "your materials"}, with a timestamp or
+              page you can click.
+            </p>
             {suggestions.length > 0 && (
               <div className="suggestions">
                 {suggestions.slice(0, 4).map((s) => (
@@ -169,7 +172,7 @@ export default function AskPanel({ studentId, onSeek, messages, setMessages, sug
                 <div className="citations">
                   {m.citations.map((c) => (
                     <button key={c.chunk_id} className="chip" onClick={() => onSeek(c.lecture_id, c.start, c.end)}>
-                      <IconPlay /> {fmtTime(c.start)} to {fmtTime(c.end)} · {c.concept}
+                      <IconPlay /> {fmtLoc(c)} · {c.concept}
                     </button>
                   ))}
                 </div>
@@ -181,7 +184,7 @@ export default function AskPanel({ studentId, onSeek, messages, setMessages, sug
         <div ref={endRef} />
       </div>
       <form className="ask-form" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about the lecture…" />
+        <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={subject ? `Ask about ${subject}…` : "Ask about your materials…"} />
         <button
           type="button"
           className={`mic ${voice}`}
@@ -199,7 +202,7 @@ export default function AskPanel({ studentId, onSeek, messages, setMessages, sug
       {voiceError && <p className="voice-error small">{voiceError}</p>}
       <label className="check small">
         <input type="checkbox" checked={verify} onChange={(e) => setVerify(e.target.checked)} />
-        Check each sentence against the lecture (slower)
+        Check each sentence against the material (slower)
       </label>
       {canSpeak() && (
         <label className="check small">

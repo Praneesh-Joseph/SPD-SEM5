@@ -6,7 +6,7 @@ from ..store import merge_segments
 from .bkt import MASTERED, load_student, mastery_of
 
 
-def next_topic(student_id: str, cmap: dict[str, list[Chunk]]) -> NextResponse:
+def next_topic(student_id: str, cmap: dict[str, list[Chunk]], scope: str = "the course") -> NextResponse:
     state = load_student(student_id)
     candidates = []
     for order, (concept, chunks) in enumerate(cmap.items()):
@@ -15,13 +15,15 @@ def next_topic(student_id: str, cmap: dict[str, list[Chunk]]) -> NextResponse:
             candidates.append((p, order, concept, chunks))
 
     if not candidates:
-        return NextResponse(concept=None, mastery=1.0, reason="You have mastered every topic. Nice work.", segments=[])
+        return NextResponse(concept=None, mastery=1.0, reason=("You have mastered every topic. Nice work." if cmap
+                                    else "No topics here yet. Add a learning material first."), segments=[])
 
     p, _order, concept, chunks = min(candidates, key=lambda x: (x[0], x[1]))
     tries, right = state["attempts"].get(concept, [0, 0])
     if tries == 0:
-        reason = f"You have not practiced \"{concept}\" yet, and it is the next topic in the course."
+        reason = f"You have not practiced \"{concept}\" yet, and it is the next topic in {scope}."
     else:
-        reason = (f"Your mastery of \"{concept}\" is {round(p * 100)}%, the lowest in the course "
+        reason = (f"Your mastery of \"{concept}\" is {round(p * 100)}%, the lowest in {scope} "
                   f"({right} of {tries} practice answers correct).")
-    return NextResponse(concept=concept, mastery=round(p, 4), reason=reason, segments=merge_segments(chunks))
+    return NextResponse(concept=concept, mastery=round(p, 4), reason=reason, attempts=tries,
+                        segments=merge_segments(chunks))

@@ -1,7 +1,8 @@
 """Reading and writing data on disk. Plain JSON files, no database needed.
 
 data/
-  lectures/<lecture_id>/meta.json        {"title": ..., "video": "video.mp4"}
+  subjects.json                          ["Machine Learning", ...] subjects in the order they were created
+  lectures/<lecture_id>/meta.json        {"title": ..., "subject": ..., "kind": "video"|"document", "video"|"file": ...}
   lectures/<lecture_id>/chunks.json      list of Chunk
   lectures/<lecture_id>/transcript.json  Whisper segments (cache)
   lectures/<lecture_id>/slides.json      slide changes + OCR text (cache)
@@ -55,6 +56,23 @@ def lecture_dir(lecture_id: str) -> Path:
     return settings.lectures_dir / lecture_id
 
 
+UNCATEGORIZED = "Uncategorized"
+
+# file types that can be added, by extension
+DOCUMENT_TYPES = {".pdf": "pdf", ".docx": "docx", ".ipynb": "notebook", ".md": "text", ".txt": "text"}
+VIDEO_TYPES = {".mp4", ".mkv", ".mov", ".webm", ".avi", ".m4v", ".mpeg", ".mpg"}
+
+
+def clean_subject(name: str | None) -> str:
+    # "/" would break the /subjects/{name} URL
+    name = re.sub(r"\s+", " ", (name or "").replace("/", "-")).strip()[:80]
+    return name or UNCATEGORIZED
+
+
+def _subjects_path() -> Path:
+    return settings.data_dir / "subjects.json"
+
+
 def list_lectures() -> list[dict]:
     out = []
     if not settings.lectures_dir.exists():
@@ -64,16 +82,71 @@ def list_lectures() -> list[dict]:
             continue
         meta = read_json(d / "meta.json", {}) or {}
         video = meta.get("video")
+        file = meta.get("file")
+        kind = meta.get("kind") or "video"
         out.append(
             {
                 "id": d.name,
                 "title": meta.get("title", d.name),
                 "status": meta.get("status", "ready" if (d / "chunks.json").exists() else "missing"),
+                "subject": clean_subject(meta.get("subject")),
+                "kind": kind,
+                # youtube, video, pdf, docx, notebook, text
+                "type": meta.get("type") or ("youtube" if meta.get("source_url") else "video"),
+                "unit": "" if kind == "video" else meta.get("unit", "section"),
                 "has_video": bool(video and (d / video).exists()),
+                "has_file": bool(file and (d / file).exists()),
                 "duration": meta.get("duration"),
+                "length": meta.get("length"),
             }
         )
     return out
+
+
+def lectures_in_subject(subject: str) -> set[str]:
+    subject = clean_subject(subject)
+    return {lec["id"] for lec in list_lectures() if lec["subject"].lower() == subject.lower()}
+
+
+def list_subjects() -> list[dict]:
+    """Every subject with how many materials it has. Created subjects come first, in creation order."""
+    names: list[str] = list(read_json(_subjects_path(), []) or [])
+    counts: dict[str, int] = {}
+    for lec in list_lectures():
+        match = next((n for n in names if n.lower() == lec["subject"].lower()), None)
+        if match is None:
+            names.append(lec["subject"])
+            match = lec["subject"]
+        counts[match] = counts.get(match, 0) + 1
+    names.sort(key=lambda n: n == UNCATEGORIZED)
+    return [{"name": n, "materials": counts.get(n, 0)} for n in names]
+
+
+def add_subject(name: str) -> str:
+    """Create a subject (no-op if one with the same name exists). Returns the stored name."""
+    name = clean_subject(name)
+    names: list[str] = list(read_json(_subjects_path(), []) or [])
+    existing = next((n for n in names if n.lower() == name.lower()), None)
+    if existing:
+        return existing
+    if name != UNCATEGORIZED:
+        names.append(name)
+        write_json(_subjects_path(), names)
+    return name
+
+
+def remove_subject(name: str) -> None:
+    names = [n for n in (read_json(_subjects_path(), []) or []) if n.lower() != name.lower()]
+    write_json(_subjects_path(), names)
+
+
+def set_lecture_subject(lecture_id: str, subject: str) -> str:
+    subject = add_subject(subject)
+    path = lecture_dir(lecture_id) / "meta.json"
+    meta = read_json(path, {}) or {}
+    meta["subject"] = subject
+    write_json(path, meta)
+    return subject
 
 
 def load_chunks(lecture_id: str | None = None) -> list[Chunk]:
@@ -96,10 +169,12 @@ def merge_segments(chunks: list[Chunk], gap: float = 2.0) -> list[Segment]:
     """Turn the chunks of one concept into as few continuous video segments as possible."""
     segs: list[Segment] = []
     for c in sorted(chunks, key=lambda c: (c.lecture_id, c.start)):
-        if segs and segs[-1].lecture_id == c.lecture_id and c.start - segs[-1].end <= gap:
+        # documents count pages/sections/cells: the next one (gap 1) still continues the segment
+        g = gap if not c.unit else 1
+        if segs and segs[-1].lecture_id == c.lecture_id and c.start - segs[-1].end <= g:
             segs[-1].end = max(segs[-1].end, c.end)
         else:
-            segs.append(Segment(lecture_id=c.lecture_id, start=c.start, end=c.end))
+            segs.append(Segment(lecture_id=c.lecture_id, start=c.start, end=c.end, unit=c.unit))
     return segs
 
 

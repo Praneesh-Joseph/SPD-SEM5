@@ -1,5 +1,5 @@
 import React from "react";
-import { fmtTime, pct } from "../api.js";
+import { fmtLoc, pct, verbFor } from "../api.js";
 import { IconPlay } from "./Icons.jsx";
 
 // "What should I study next?" shown automatically. Updates after every answer.
@@ -19,14 +19,14 @@ export default function NextBanner({ next, seekTo, practice, compact = false }) 
       <div className="next-text">
         <span className="eyebrow">Recommended next</span>
         <p>
-          <strong>{next.concept}</strong> <span className="muted">· mastery {pct(next.mastery)}</span>
+          <strong>{next.concept}</strong> <span className="muted">· {next.attempts ? `mastery ${pct(next.mastery)}` : "not practiced yet"}</span>
         </p>
         {!compact && <p className="muted small">{next.reason}</p>}
       </div>
       <div className="next-actions">
         {seg && (
           <button className="primary" onClick={() => seekTo(seg.lecture_id, seg.start, seg.end)}>
-            <IconPlay /> Watch {fmtTime(seg.start)} to {fmtTime(seg.end)}
+            <IconPlay /> {verbFor(seg)} {fmtLoc(seg)}
           </button>
         )}
         <button className="secondary" onClick={() => practice(next.concept, 2)}>Quick check</button>

@@ -17,12 +17,15 @@ class Chunk(BaseModel):
     start: float                  # seconds from the start of the video
     end: float
     concept: str = ""             # topic label, lowercase, e.g. "gradient descent"
+    # what start/end count: "" = seconds of video, "page" (PDF), "section" (Word, text), "cell" (notebook)
+    unit: str = ""
 
 
 class Segment(BaseModel):
     lecture_id: str
     start: float
     end: float
+    unit: str = ""
 
 
 class Citation(BaseModel):
@@ -32,6 +35,7 @@ class Citation(BaseModel):
     start: float
     end: float
     concept: str
+    unit: str = ""
 
 
 class Claim(BaseModel):
@@ -48,6 +52,7 @@ class ChatTurn(BaseModel):
 class AskRequest(BaseModel):
     question: str
     lecture_id: str | None = None
+    subject: str | None = None    # search only the materials of this subject
     student_id: str | None = None
     verify: bool = False
     history: list[ChatTurn] = Field(default_factory=list, max_length=20)
@@ -99,12 +104,14 @@ class AnswerResponse(BaseModel):
 
 class NextRequest(BaseModel):
     student_id: str
+    subject: str | None = None
 
 
 class NextResponse(BaseModel):
     concept: str | None
     mastery: float
     reason: str
+    attempts: int = 0             # 0 = never practiced, so `mastery` is only the BKT starting guess
     segments: list[Segment]
 
 
@@ -115,6 +122,8 @@ class ConceptInfo(BaseModel):
     mastery: float | None = None
     attempts: int = 0
     correct: int = 0
+    subjects: list[str] = Field(default_factory=list)
+    lectures: list[str] = Field(default_factory=list)
 
 
 class RenameRequest(BaseModel):
@@ -127,6 +136,15 @@ class YouTubeRequest(BaseModel):
     lecture_id: str | None = None
     title: str | None = None
     use_captions: bool = False
+    subject: str | None = None
+
+
+class SubjectRequest(BaseModel):
+    name: str
+
+
+class MoveRequest(BaseModel):
+    subject: str
 
 
 class BKTFitRequest(BaseModel):

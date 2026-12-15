@@ -1,6 +1,6 @@
 # Voice Assistant: task, agreed plan and decisions
 
-Status: **phase 1 implemented on branch `voice-assistant`; only the real speak-and-listen check in the app is left** (last updated 2026-12-04).
+Status: **phase 1 implemented on branch `voice-assistant` (merged with subject & document materials update); only the real speak-and-listen check in the app is left** (last updated 2026-12-15).
 Update the status and the "Progress" list below as work happens.
 
 ## The task (as given by the user)

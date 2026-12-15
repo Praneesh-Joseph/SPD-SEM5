@@ -2,10 +2,10 @@ import React from "react";
 import { IconLab, IconLectures, IconPractice, IconProgress, IconStudy } from "./Icons.jsx";
 
 export const NAV = [
-  { id: "study", label: "Study", hint: "Watch and ask", Icon: IconStudy },
-  { id: "practice", label: "Practice", hint: "Quiz yourself", Icon: IconPractice },
+  { id: "study", label: "Study", hint: "Watch, read and ask", Icon: IconStudy },
+  { id: "practice", label: "Practice", hint: "Quiz by subject", Icon: IconPractice },
   { id: "progress", label: "Progress", hint: "What you know", Icon: IconProgress },
-  { id: "lectures", label: "Lectures", hint: "Add and manage", Icon: IconLectures },
+  { id: "lectures", label: "Materials", hint: "Add by subject", Icon: IconLectures },
   { id: "lab", label: "Lab", hint: "Train the models", Icon: IconLab },
 ];
 

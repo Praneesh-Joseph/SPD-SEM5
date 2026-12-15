@@ -1,5 +1,4 @@
-export const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
-
+export const API = import.meta.env.VITE_API_URL || "/api";
 async function request(path, options = {}) {
   const res = await fetch(`${API}${path}`, options);
   if (!res.ok) {
@@ -22,28 +21,36 @@ export const api = {
   lectures: () => request("/lectures"),
   lectureStatus: (id) => request(`/lectures/${id}/status`),
   deleteLecture: (id) => request(`/lectures/${id}`, { method: "DELETE" }),
+  lectureChunks: (id) => request(`/lectures/${id}/chunks`),
+  moveLecture: (id, subject) => post(`/lectures/${id}/subject`, { subject }),
   relabel: (id) => post(`/lectures/${id}/relabel`),
+  subjects: () => request("/subjects"),
+  createSubject: (name) => post("/subjects", { name }),
+  deleteSubject: (name) => request(`/subjects/${q(name)}`, { method: "DELETE" }),
   concepts: (studentId, lectureId) =>
     request(`/concepts?student_id=${q(studentId)}${lectureId ? `&lecture_id=${q(lectureId)}` : ""}`),
   rename: (oldName, newName) => post("/concepts/rename", { old: oldName, new: newName }),
-  ask: (question, studentId, verify, history = []) => post("/ask", { question, student_id: studentId, verify, history }),
+  ask: (question, studentId, verify, history = [], subject = null) =>
+    post("/ask", { question, student_id: studentId, verify, history, subject: subject || null }),
   quiz: (concept, n, studentId) => post("/quiz", { concept, n, student_id: studentId }),
   answer: (studentId, questionId, choice) => post("/answer", { student_id: studentId, question_id: questionId, choice }),
-  next: (studentId) => post("/next", { student_id: studentId }),
+  next: (studentId, subject = null) => post("/next", { student_id: studentId, subject: subject || null }),
   transcribe: (blob) => {
     const form = new FormData();
     form.append("audio", blob, "question.webm");
     return request("/voice/transcribe", { method: "POST", body: form });
   },
-  upload: (file, lectureId, title) => {
+  upload: (file, lectureId, title, subject) => {
     const form = new FormData();
     form.append("file", file);
-    form.append("lecture_id", lectureId);
-    form.append("title", title);
+    form.append("lecture_id", lectureId || "");
+    form.append("title", title || "");
+    form.append("subject", subject || "");
     return request("/lectures/upload", { method: "POST", body: form });
   },
-  youtube: (url, lectureId, title, useCaptions) =>
-    post("/lectures/youtube", { url, lecture_id: lectureId || null, title: title || null, use_captions: useCaptions }),
+  youtube: (url, lectureId, title, useCaptions, subject) =>
+    post("/lectures/youtube", { url, lecture_id: lectureId || null, title: title || null, use_captions: useCaptions,
+                                subject: subject || null }),
   progress: (studentId) => request(`/progress/${q(studentId)}`),
   mediaUrl: (lectureId) => `${API}/media/${lectureId}`,
 
@@ -64,6 +71,36 @@ export function fmtTime(seconds) {
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }
 
+// Where a segment is. Videos: "3:10 to 4:25". Documents count pages, sections or notebook cells.
+export function fmtLoc(seg) {
+  if (!seg) return "";
+  if (!seg.unit) return `${fmtTime(seg.start)} to ${fmtTime(seg.end)}`;
+  const a = Math.round(seg.start);
+  const b = Math.round(seg.end ?? seg.start);
+  return a === b ? `${seg.unit} ${a}` : `${seg.unit}s ${a} to ${b}`;
+}
+
+// Short start position for lists: "3:10" or "p. 4" / "§ 2" / "cell 7".
+export function fmtStart(seg) {
+  if (!seg) return "";
+  if (!seg.unit) return fmtTime(seg.start);
+  const n = Math.round(seg.start);
+  return { page: `p. ${n}`, section: `§ ${n}`, cell: `cell ${n}` }[seg.unit] || `${seg.unit} ${n}`;
+}
+
+export const verbFor = (seg) => (seg?.unit ? "Read" : "Watch");
+
+export const MATERIAL_TYPES = {
+  youtube: "YouTube",
+  video: "Video",
+  pdf: "PDF",
+  docx: "Word",
+  notebook: "Notebook",
+  text: "Text",
+};
+
+export const UNCATEGORIZED = "Uncategorized";
+
 export const pct = (v) => `${Math.round((v ?? 0) * 100)}%`;
 
 export function masteryLevel(c) {
@@ -71,6 +108,20 @@ export function masteryLevel(c) {
   if ((c.mastery ?? 0) >= 0.95) return { key: "high", label: "Mastered" };
   if ((c.mastery ?? 0) >= 0.6) return { key: "mid", label: "Almost there" };
   return { key: "low", label: "Needs practice" };
+}
+
+// Topics that belong to a subject (a topic can appear in more than one).
+export const conceptsForSubject = (concepts, subject) =>
+  subject ? concepts.filter((c) => (c.subjects || []).includes(subject)) : concepts;
+
+// Mastery to show. Before any practice, BKT's value is only its starting guess (p_init, 20% by default),
+// not something measured, so an unpracticed topic counts as 0.
+export const shownMastery = (c) => (c.attempts ? c.mastery ?? 0 : 0);
+
+// Masteries of every topic averaged, unpracticed topics counting as 0.
+export function averageMastery(concepts) {
+  if (!concepts.length) return 0;
+  return concepts.reduce((sum, c) => sum + shownMastery(c), 0) / concepts.length;
 }
 
 // Topics with only the segments that belong to one lecture, in lecture order.

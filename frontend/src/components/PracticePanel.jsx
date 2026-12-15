@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { api, fmtTime, pct } from "../api.js";
+import { api, fmtStart, pct } from "../api.js";
 import { IconPlay } from "./Icons.jsx";
 
 // One topic's practice session. One question at a time; mastery updates after each answer.
@@ -74,7 +74,7 @@ export default function PracticePanel({ concept, studentId, count, onAnswered, o
         )}
       </div>
 
-      {loading && <p className="muted"><span className="spinner" />Writing questions from the lecture. The first time can take a little while with a local model.</p>}
+      {loading && <p className="muted"><span className="spinner" />Writing questions from your material. The first time can take a little while with a local model.</p>}
       {error && <p className="error">{error}</p>}
 
       {!loading && q && (
@@ -102,7 +102,7 @@ export default function PracticePanel({ concept, studentId, count, onAnswered, o
                 <span>Mastery of this topic: <strong>{pct(result.mastery)}</strong></span>
                 {result.source && (
                   <button className="chip" onClick={() => onSeek(result.source.lecture_id, result.source.start, result.source.end)}>
-                    <IconPlay /> Rewatch {fmtTime(result.source.start)}
+                    <IconPlay /> {result.source.unit ? "Reread" : "Rewatch"} {fmtStart(result.source)}
                   </button>
                 )}
               </div>
@@ -114,7 +114,9 @@ export default function PracticePanel({ concept, studentId, count, onAnswered, o
             <div className="summary">
               <p>
                 You got <strong>{score} of {questions.length}</strong> right.
-                {startMastery != null && <> Mastery went from {pct(startMastery)} to <strong>{pct(result.mastery)}</strong>.</>}
+                {startMastery != null
+                  ? <> Mastery went from {pct(startMastery)} to <strong>{pct(result.mastery)}</strong>.</>
+                  : <> Your mastery of this topic is now <strong>{pct(result.mastery)}</strong>.</>}
               </p>
               <button className="primary" onClick={load}>More questions</button>
             </div>

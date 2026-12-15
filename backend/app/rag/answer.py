@@ -6,7 +6,7 @@ import re
 from .. import fallback
 from ..llm import ask_llm
 from ..schemas import AskResponse, Chunk, Citation
-from .index import Retriever, tokenize
+from .index import LectureFilter, Retriever, lecture_filter, tokenize
 
 NOT_COVERED = "The lecture does not cover this."
 
@@ -39,11 +39,19 @@ def fmt_time(seconds: float) -> str:
     return f"{h}:{m:02d}:{sec:02d}" if h else f"{m:02d}:{sec:02d}"
 
 
+def fmt_location(c) -> str:
+    """Where a chunk is: "03:10-04:25" for a video, "page 4" / "pages 4-5" / "cell 12" for documents."""
+    if not c.unit:
+        return f"{fmt_time(c.start)}-{fmt_time(c.end)}"
+    a, b = int(c.start), int(c.end)
+    return f"{c.unit} {a}" if a == b else f"{c.unit}s {a}-{b}"
+
+
 def format_sources(chunks: list[Chunk]) -> str:
     blocks = []
     for n, c in enumerate(chunks, start=1):
         slide = c.slide_text.splitlines()[0] if c.slide_text else ""
-        header = f"[{n}] (lecture {c.lecture_id}, {fmt_time(c.start)}-{fmt_time(c.end)}"
+        header = f"[{n}] (lecture {c.lecture_id}, {fmt_location(c)}"
         header += f", slide: {slide})" if slide else ")"
         blocks.append(f"{header}\n{c.text}")
     return "\n".join(blocks)
@@ -68,7 +76,8 @@ def parse_citations(answer: str, chunks: list[Chunk]) -> list[Citation]:
                 nums.append(n)
     return [
         Citation(n=n, chunk_id=chunks[n - 1].id, lecture_id=chunks[n - 1].lecture_id,
-                 start=chunks[n - 1].start, end=chunks[n - 1].end, concept=chunks[n - 1].concept)
+                 start=chunks[n - 1].start, end=chunks[n - 1].end, concept=chunks[n - 1].concept,
+                 unit=chunks[n - 1].unit)
         for n in nums
     ]
 
@@ -115,25 +124,26 @@ def _grounded(question: str, chunks: list[Chunk], hint: str = "") -> AskResponse
     return AskResponse(answer=reply, citations=citations, source="lecture")
 
 
-def chunks_for_named_topic(question: str, retriever: Retriever, lecture_id: str | None = None,
+def chunks_for_named_topic(question: str, retriever: Retriever, lecture_id: LectureFilter = None,
                            limit: int = 4) -> list[Chunk]:
     """Chunks of the course topic whose name appears in the question, ignoring singular/plural.
     The longest matching topic name wins ("linked lists" over "lists")."""
+    allowed = lecture_filter(lecture_id)
     q = " " + " ".join(tokenize(question)) + " "
     best, best_len = None, 0
     for c in retriever.chunks:
-        if not c.concept or (lecture_id and c.lecture_id != lecture_id):
+        if not c.concept or (allowed is not None and c.lecture_id not in allowed):
             continue
         name = " ".join(tokenize(c.concept))
         if name and f" {name} " in q and len(name) > best_len:
             best, best_len = c.concept, len(name)
     if not best:
         return []
-    found = [c for c in retriever.chunks if c.concept == best and (not lecture_id or c.lecture_id == lecture_id)]
+    found = [c for c in retriever.chunks if c.concept == best and (allowed is None or c.lecture_id in allowed)]
     return sorted(found, key=lambda c: (c.lecture_id, c.start))[:limit]
 
 
-def answer_question(question: str, retriever: Retriever, lecture_id: str | None = None,
+def answer_question(question: str, retriever: Retriever, lecture_id: LectureFilter = None,
                     k: int | None = None, mode: str = "hybrid", history: list[dict] | None = None,
                     use_fallback: bool = True) -> tuple[AskResponse, list[Chunk]]:
     chunks = retriever.search(question, k=k, mode=mode, lecture_id=lecture_id)

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from typing import Iterable, Union
 
 import numpy as np
 from rank_bm25 import BM25Okapi
@@ -47,6 +48,18 @@ def stem(word: str) -> str:
 
 def tokenize(text: str) -> list[str]:
     return [stem(t) for t in re.findall(r"[a-z0-9]+", text.lower()) if t not in STOPWORDS]
+
+
+LectureFilter = Union[str, Iterable[str], None]
+
+
+def lecture_filter(lecture_id: LectureFilter) -> set[str] | None:
+    """None = every lecture. A string is one lecture; any other iterable is a set of lectures."""
+    if lecture_id is None:
+        return None
+    if isinstance(lecture_id, str):
+        return {lecture_id} if lecture_id else None
+    return set(lecture_id)
 
 
 def chunk_document(c: Chunk) -> str:
@@ -102,33 +115,40 @@ class Retriever:
         self._collection = col
 
     # ---------- searching ----------
-    def _vector_ranking(self, query: str, depth: int, lecture_id: str | None) -> list[str]:
-        if not self.chunks:
+    def _vector_ranking(self, query: str, depth: int, lecture_id: LectureFilter) -> list[str]:
+        allowed = lecture_filter(lecture_id)
+        if not self.chunks or allowed == set():
             return []
         q = self.embedder.encode([query], is_query=True)[0]
         if self.store == "chroma":
-            where = {"lecture_id": lecture_id} if lecture_id else None
+            where = None
+            if allowed is not None:
+                ids = sorted(allowed)
+                where = {"lecture_id": ids[0]} if len(ids) == 1 else {"lecture_id": {"$in": ids}}
             n = min(depth, len(self.chunks))
             res = self._collection.query(query_embeddings=[q.tolist()], n_results=n, where=where)
             return [i for i in res["ids"][0] if i in self.by_id]
         scores = self._matrix @ q
         order = np.argsort(-scores)
         ids = [self.chunks[i].id for i in order]
-        if lecture_id:
-            ids = [i for i in ids if self.by_id[i].lecture_id == lecture_id]
+        if allowed is not None:
+            ids = [i for i in ids if self.by_id[i].lecture_id in allowed]
         return ids[:depth]
 
-    def _bm25_ranking(self, query: str, depth: int, lecture_id: str | None) -> list[str]:
-        if not self._bm25:
+    def _bm25_ranking(self, query: str, depth: int, lecture_id: LectureFilter) -> list[str]:
+        allowed = lecture_filter(lecture_id)
+        if not self._bm25 or allowed == set():
             return []
         scores = self._bm25.get_scores(tokenize(query) or ["_empty_"])
         order = np.argsort(-scores)
         ids = [self.chunks[i].id for i in order if scores[i] > 0]
-        if lecture_id:
-            ids = [i for i in ids if self.by_id[i].lecture_id == lecture_id]
+        if allowed is not None:
+            ids = [i for i in ids if self.by_id[i].lecture_id in allowed]
         return ids[:depth]
 
-    def search(self, query: str, k: int | None = None, mode: str = "hybrid", lecture_id: str | None = None) -> list[Chunk]:
+    def search(self, query: str, k: int | None = None, mode: str = "hybrid",
+               lecture_id: LectureFilter = None) -> list[Chunk]:
+        """lecture_id: one lecture id, a collection of ids (e.g. every material of a subject), or None for all."""
         k = k or settings.top_k
         depth = max(20, k * 5)
         if mode == "vector":
