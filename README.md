@@ -167,13 +167,15 @@ the microphone. You can also use "Read aloud" / "Stop" under any answer to repla
 Settings in `backend/.env` (all optional):
 
 ```
-VOICE_STT_MODEL=base     # tiny = faster, base = better
+VOICE_STT_MODEL=base              # tiny = faster, base = better
 VOICE_LANGUAGE=en
-TTS_PROVIDER=browser     # the browser speaks; other voices can be added later
+TTS_PROVIDER=piper                # piper = local neural TTS on CPU; browser = built-in speechSynthesis
+PIPER_VOICE=en_US-lessac-medium   # cached automatically in backend/data/voices/ (~63 MB)
 ```
 
-The first spoken question downloads the Whisper model (about 150 MB for `base`). The microphone needs
-`http://localhost` (or https) and the browser's permission.
+The first spoken question downloads the Whisper model (about 150 MB for `base`), and `TTS_PROVIDER=piper`
+downloads the configured Piper voice model (~63 MB) once into `backend/data/voices/` so everything runs
+completely offline after that. The microphone needs `http://localhost` (or https) and the browser's permission.
 
 ## Answers for questions outside the lectures
 

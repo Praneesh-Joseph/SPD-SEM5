@@ -1,6 +1,6 @@
 # Voice Assistant: task, agreed plan and decisions
 
-Status: **Phase 1 + Phase 2 Hands-Free Mode (with `"stop"` barge-in) implemented and verified end-to-end by user on branch `voice-assistant`** (last updated 2026-12-15).
+Status: **Phase 1 + Phase 2 Hands-Free Mode (`"stop"` barge-in) + Piper Local Neural TTS implemented on branch `voice-assistant`** (last updated 2026-12-15).
 Update the status and the "Progress" list below as work happens.
 
 ## The task (as given by the user)
@@ -17,7 +17,7 @@ Note agreed during planning: **Whisper only does speech to text, it cannot speak
 
 | # | Question | Decision |
 |---|---|---|
-| 1 | TTS engine | **Browser `speechSynthesis` first.** Get the whole pipeline working end to end, then consider others (Piper etc.). Keep a `TTS_PROVIDER` setting so others can be added later. |
+| 1 | TTS engine | **Phase 1:** Browser `speechSynthesis` first (`TTS_PROVIDER=browser`). **Phase 2 (active):** Local neural **Piper TTS** (`TTS_PROVIDER=piper`, `PIPER_VOICE=en_US-lessac-medium`) via `POST /voice/speak` with sentence-by-sentence prefetching and automatic fallback to browser TTS. |
 | 2 | After speaking | **Send the transcribed question automatically.** The user has further ideas about this for later. |
 | 3 | Recording style | **Phase 1:** Click to start, click to stop. **Phase 2 (active):** Single 🎤 button starts hands-free mode with automatic silence detection (~1.4s pause); clicking ■ exits hands-free mode and releases the mic. |
 | 4 | Where | **Only the chat ("Ask your materials") panel on the Study page.** |
@@ -32,6 +32,15 @@ Note agreed during planning: **Whisper only does speech to text, it cannot speak
 | 2 | **UI control to start/stop Hands-Free** | Separate "Hands-free" toggle button alongside the manual 🎤 button **vs.** using the single existing 🎤 / ■ button itself | **Use the single existing `🎤` / `■` button.** Clicking `🎤` starts hands-free mode (app auto-detects end of speech via silence and continues the conversation loop); clicking `■` at any stage exits hands-free mode completely and stops listening to the microphone (`track.stop()`). |
 | 3 | **How to exit Hands-Free Mode** | Voice exit phrase (e.g. `"exit hands free"` / `"stop listening"`) + UI button **vs.** UI `■` Stop button only (while voice `"stop"` only interrupts current TTS and keeps listening for the next prompt) | **UI `■` Stop button exits hands-free mode** (covered by Decision #2). Saying `"stop"` by voice interrupts TTS playback and stays in hands-free mode listening for the next prompt. |
 | 4 | **Silence pause threshold (auto end-of-speech)** | Tunable pause length (~1.3–1.5s) vs. custom duration | **Agent's recommended default (~1.4 seconds of silence** via adaptive Web Audio `AnalyserNode` VAD, verified working smoothly in the live app). |
+
+## Phase 2 Decisions: Local Neural TTS Engine — Piper (2026-12-15)
+
+| # | Aspect | Options Presented | User's Selection |
+|---|---|---|---|
+| 1 | **Engine & venv install** | Install `piper-tts` in `backend/.venv` + cache ~63 MB ONNX voice model in `backend/data/voices/` (<100 MB RAM, ~0.24s/sentence on CPU) vs. heavier models (Kokoro/Coqui) | **Approved `piper-tts`** inside `backend/.venv` with local cached voice model in `backend/data/voices/`. |
+| 2 | **Default voice** | `en_US-lessac-medium` (clear neutral narrator/tutor), `en_US-amy-medium`, or `en_US-ryan-medium` | **Delegated to agent (`en_US-lessac-medium` selected)**, configurable via `PIPER_VOICE` in `.env`. |
+| 3 | **Where to switch TTS provider** | Keep purely in `.env` (`TTS_PROVIDER=piper` / `browser`) vs. adding a UI selector | **Keep in `.env` only (no UI selector)** for simplicity (`TTS_PROVIDER=piper` default, switchable to `browser`). |
+| 4 | **Playback latency strategy** | Full-answer synthesis vs. sentence-by-sentence lookahead prefetching | **Sentence-by-sentence prefetching** so Sentence 1 begins speaking in ~0.25s while Sentence 2 synthesizes in the background with zero gap. |
 
 ## Agreed pipeline
 
@@ -76,7 +85,6 @@ Key idea: after transcription the text goes through the **existing `/ask` flow**
 - Short "Voice assistant" section in `README.md`.
 
 ## Later (explicitly postponed)
-- Better TTS engine (Piper, local and natural sounding), via `TTS_PROVIDER` + `POST /voice/speak`.
 - User's own ideas about what happens after speaking (instead of auto-send).
 
 ## Environment notes (this dev machine)
@@ -96,3 +104,4 @@ Key idea: after transcription the text goes through the **existing `/ask` flow**
 - [x] Phase 2: Hands-free conversation (Web Audio VAD silence detection + continuous loop + full mic shutdown on ■)
 - [x] Phase 2: `"stop"` keyword barge-in during TTS playback (browser-agnostic local `faster-whisper` short-clip check + echo guard)
 - [x] End-to-end check on the real app (verified working by user on 2026-12-15: auto-send on silence, `"stop"` barge-in during TTS, continuous listening, and clean mic stop on `■`)
+- [x] Phase 2: Local neural TTS with `piper-tts` (`TTS_PROVIDER=piper`, `PIPER_VOICE=en_US-lessac-medium`, `POST /voice/speak`, startup warmup, sentence-by-sentence frontend prefetch + fallback)

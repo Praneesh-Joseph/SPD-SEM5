@@ -66,7 +66,35 @@ def test_undecodable_audio_is_400(client, monkeypatch):
 
 def test_health_has_voice_section(client):
     v = client.get("/health").json()["voice"]
-    assert v["tts_provider"] == "browser" and v["stt_model"]
+    assert v["tts_provider"] in ("browser", "piper") and v["stt_model"]
+    if v["tts_provider"] == "piper":
+        assert v["piper_voice"]
+
+
+def test_speak_returns_wav_with_cleaned_text(client, monkeypatch):
+    seen = []
+
+    class FakePiper:
+        def synthesize_wav(self, text, wav_file):
+            seen.append(text)
+            wav_file.setnchannels(1)
+            wav_file.setsampwidth(2)
+            wav_file.setframerate(22050)
+            wav_file.writeframes(b"\x00\x00" * 220)
+
+    monkeypatch.setattr(tts, "get_piper_voice", lambda: FakePiper())
+    r = client.post("/voice/speak", json={"text": f"{PREFIX} Gradient **descent** [1, 2] works."})
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("audio/wav")
+    assert r.content[:4] == b"RIFF" and b"WAVE" in r.content[:16]
+    assert seen == ["Gradient descent works."]
+
+
+def test_speak_empty_text_is_400(client, monkeypatch):
+    monkeypatch.setattr(tts, "get_piper_voice", lambda: None)
+    r = client.post("/voice/speak", json={"text": "   [1, 2]  ** **  "})
+    assert r.status_code == 400
+    assert "nothing" in r.json()["detail"].lower()
 
 
 def test_speech_text_cleans_answer():

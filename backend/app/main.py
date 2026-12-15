@@ -11,14 +11,14 @@ from pathlib import Path
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from .config import settings
 from .rag.answer import answer_question
 from .rag.index import Retriever
 from .schemas import (
     AnswerRequest, AnswerResponse, AskRequest, AskResponse, ConceptInfo, NextRequest, NextResponse,
-    QuizQuestionPublic, QuizRequest, QuizResponse, RenameRequest, Segment, YouTubeRequest,
+    QuizQuestionPublic, QuizRequest, QuizResponse, RenameRequest, Segment, SpeakRequest, YouTubeRequest,
     BKTFitRequest, FinetuneRequest, MoveRequest, SubjectRequest, UseModelRequest,
 )
 from .store import (
@@ -49,11 +49,15 @@ def rebuild_index(app: FastAPI, fresh: bool = False) -> int:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from .voice import tts
+
     for d in (settings.lectures_dir, settings.students_dir, settings.quizzes_dir):
         d.mkdir(parents=True, exist_ok=True)
     n = rebuild_index(app)
+    tts.warmup_if_cached()
     print(f"[tutor] LLM={settings.llm_provider}:{settings.llm_model} "
-          f"embeddings={settings.embedding_backend} store={settings.vector_store} chunks={n}")
+          f"embeddings={settings.embedding_backend} store={settings.vector_store} "
+          f"tts={tts.provider()} chunks={n}")
     yield
 
 
@@ -94,6 +98,9 @@ def _ollama_status() -> str:
 
 @app.get("/health")
 def health():
+    from .voice import tts
+
+    active_tts = tts.provider()
     return {
         "ok": True,
         "llm_provider": settings.llm_provider,
@@ -101,8 +108,12 @@ def health():
         "llm_status": _ollama_status() if settings.llm_provider == "ollama" else "ready",
         "chunks": len(_retriever().chunks),
         "fallback": _fallback_status(),
-        "voice": {"stt_model": settings.voice_stt_model, "language": settings.voice_language,
-                  "tts_provider": settings.tts_provider},
+        "voice": {
+            "stt_model": settings.voice_stt_model,
+            "language": settings.voice_language,
+            "tts_provider": active_tts,
+            "piper_voice": settings.piper_voice if active_tts == "piper" else None,
+        },
     }
 
 
@@ -133,6 +144,21 @@ async def voice_transcribe(audio: UploadFile = File(...)):
         raise HTTPException(400, str(exc))
     except ValueError as exc:
         raise HTTPException(400, str(exc))
+
+
+@app.post("/voice/speak")
+async def voice_speak(req: SpeakRequest):
+    """Text to speech using local Piper neural TTS. Returns 16-bit WAV audio."""
+    from fastapi.concurrency import run_in_threadpool
+    from .voice import tts
+
+    try:
+        wav_bytes = await run_in_threadpool(tts.synthesize_wav, req.text)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    except Exception as exc:
+        raise HTTPException(503, f"Local TTS failed: {exc}")
+    return Response(content=wav_bytes, media_type="audio/wav")
 
 
 @app.post("/reindex")

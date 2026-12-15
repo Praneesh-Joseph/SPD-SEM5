@@ -40,6 +40,22 @@ export const api = {
     form.append("audio", blob, "question.webm");
     return request("/voice/transcribe", { method: "POST", body: form, ...options });
   },
+  speak: async (text, options = {}) => {
+    const res = await fetch(`${API}/voice/speak`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+      ...options,
+    });
+    if (!res.ok) {
+      let detail = res.statusText;
+      try {
+        detail = (await res.json()).detail || detail;
+      } catch {}
+      throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+    }
+    return res.blob();
+  },
   upload: (file, lectureId, title, subject) => {
     const form = new FormData();
     form.append("file", file);

@@ -55,7 +55,8 @@ class Settings:
     # Voice assistant (app/voice): speech-to-text model for spoken questions, and who reads answers aloud
     voice_stt_model: str = _get("VOICE_STT_MODEL", "base")
     voice_language: str = _get("VOICE_LANGUAGE", "en")
-    tts_provider: str = _get("TTS_PROVIDER", "browser").lower()
+    tts_provider: str = _get("TTS_PROVIDER", "piper").lower()
+    piper_voice: str = _get("PIPER_VOICE", "en_US-lessac-medium")
 
     data_dir: Path = Path(_get("DATA_DIR", str(BACKEND_DIR / "data"))).resolve()
     top_k: int = int(_get("TOP_K", "4"))
@@ -76,6 +77,10 @@ class Settings:
     @property
     def chroma_dir(self) -> Path:
         return self.data_dir / "chroma"
+
+    @property
+    def voices_dir(self) -> Path:
+        return self.data_dir / "voices"
 
 
 settings = Settings()

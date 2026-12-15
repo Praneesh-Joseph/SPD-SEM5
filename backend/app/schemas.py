@@ -143,6 +143,10 @@ class SubjectRequest(BaseModel):
     name: str
 
 
+class SpeakRequest(BaseModel):
+    text: str
+
+
 class MoveRequest(BaseModel):
     subject: str
 

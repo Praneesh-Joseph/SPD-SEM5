@@ -1,8 +1,9 @@
 # Voice Assistant: FINAL APPROVED PIPELINE (Phase 1 + Phase 2 Hands-Free)
 
-Status: **Phase 1 + Phase 2 Hands-Free Mode (with `"stop"` barge-in) implemented and verified end-to-end on branch `voice-assistant` (2026-12-15).**
+Status: **Phase 1 + Phase 2 Hands-Free Mode (`"stop"` barge-in) + Piper Local Neural TTS implemented on branch `voice-assistant` (2026-12-15).**
 Rollback tags on `voice-assistant`:
-- `voice-assistant-handsfree`: Verified working Phase 1 + merged Subjects/Documents + Phase 2 Hands-Free & `"stop"` barge-in.
+- `voice-assistant-piper`: Phase 1 + merged Subjects/Documents + Phase 2 Hands-Free + Piper Local Neural TTS (`TTS_PROVIDER=piper`).
+- `voice-assistant-handsfree` (`39b5a61`): Verified working Phase 1 + merged Subjects/Documents + Phase 2 Hands-Free & `"stop"` barge-in (browser TTS).
 - `voice-assistant-merged` (`1f9b8f4`): Phase 1 voice + merged Subjects/Documents (before Phase 2 hands-free).
 - `voice-assistant-before-merge` (`ad34a23`): Phase 1 voice before the teammate merge.
 - `baseline-working` (`main`): Original untouched baseline.
@@ -44,5 +45,8 @@ Click mic (stop)   -> POST /voice/transcribe (multipart audio)
    - Clicking `🎤` starts continuous hands-free mode (`frontend/src/handsfree.js` + `AskPanel.jsx`); Web Audio `AnalyserNode` adaptive VAD detects speech start (`hearing`) and ~1.4s end-of-speech silence, automatically transcribing via `POST /voice/transcribe` and submitting to `POST /ask`.
    - While `speechSynthesis` reads the answer aloud (`frontend/src/speech.js` with GC/watchdog protection), `watchForStop` monitors short speech bursts via local `faster-whisper` (browser-agnostic Option B). If `isStopCommand` matches `"stop"` (while ignoring speaker echo from the tutor's own answer), TTS stops immediately and hands-free listens for the next prompt.
    - Clicking `■` at any stage exits hands-free mode, cancels TTS/in-flight requests, closes `AudioContext`, and stops all `MediaStream` tracks so the microphone is completely off.
-2. **Another TTS engine (POSTPONED)** besides the browser's (e.g. Piper, local and natural sounding), selected through `TTS_PROVIDER`; would add `POST /voice/speak` (text in, WAV out) and an extra voice model download.
+2. **Local Neural TTS Engine — Piper (IMPLEMENTED)**:
+   - Installed `piper-tts` inside `backend/.venv`, configured via `TTS_PROVIDER=piper` and `PIPER_VOICE=en_US-lessac-medium` in `backend/.env` (switchable back to `TTS_PROVIDER=browser` anytime).
+   - Voice `.onnx` + `.onnx.json` cached in `backend/data/voices/`, pre-warmed in a background thread on startup (`~0.16s` warm synthesis per sentence on CPU), exposed via `POST /voice/speak` (`audio/wav`) and reported in `/health`.
+   - `frontend/src/speech.js` splits answers into sentences and prefetches the next sentence while the current WAV plays (with instant cancellation on `"stop"` barge-in / `■` exit, and automatic fallback to browser `speechSynthesis`).
 3. **Decision 2 revisited (POSTPONED — what happens after speaking)**: currently auto-sends the transcript. The user has other ideas (for example review or edit before sending) and will explain them later.
