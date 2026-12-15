@@ -12,7 +12,7 @@ import re
 
 from ..config import settings
 from ..llm import ask_llm_json
-from ..schemas import Chunk
+from ..schemas import Chunk, Segment
 from ..store import read_json, slugify, write_json
 
 OPTION_PREFIX = re.compile(r"^\s*(?:\(?[A-Da-d][).:]|[A-Da-d]\s*-)\s+")
@@ -175,3 +175,54 @@ def find_question(qid: str) -> dict | None:
         if q["id"] == qid:
             return q
     return None
+
+
+def _checkin_cache_path(lecture_id: str):
+    return settings.quizzes_dir / "checkins" / f"{slugify(lecture_id)}.json"
+
+
+def get_checkin_quiz(lecture_id: str, all_chunks: list[Chunk], start: float, end: float, n: int = 1) -> tuple[str, list[dict]]:
+    """Generate or load 1-2 check-in questions strictly from chunks of `lecture_id` watched in [start, end] (<= end)."""
+    # Strictly exclude anything after `end` so future parts of the video are never spoiled.
+    watched = [c for c in all_chunks if c.lecture_id == lecture_id and c.start < end and c.end <= end + 1.5]
+    if not watched:
+        watched = [c for c in all_chunks if c.lecture_id == lecture_id and c.start < end]
+    if not watched:
+        raise ValueError("No lecture transcript found up to this timestamp.")
+
+    watched.sort(key=lambda c: c.start)
+    # Focus on the current chapter segment [start, end]; fall back to latest watched chunks if needed.
+    segment_chunks = [c for c in watched if c.end > start + 0.1 and c.start >= start - 1.5]
+    if not segment_chunks:
+        segment_chunks = [c for c in watched if c.end > start] or watched[-3:]
+
+    concept = next((c.concept for c in reversed(segment_chunks) if c.concept), "") or "this section"
+    by_id = {c.id: c for c in segment_chunks}
+
+    cache_path = _checkin_cache_path(lecture_id)
+    cache_key = f"{round(start, 1)}-{round(end, 1)}"
+    cache = read_json(cache_path, {}) or {}
+    segments_cache = cache.get("segments", {})
+    cached = segments_cache.get(cache_key, [])
+
+    if len(cached) < n:
+        avoid = [q["question"] for q in cached]
+        generated = generate_questions(concept, segment_chunks, n - len(cached), avoid=avoid)
+        known = {q["id"] for q in cached}
+        cached = cached + [q for q in generated if q["id"] not in known]
+        segments_cache[cache_key] = cached
+        write_json(cache_path, {"lecture_id": lecture_id, "segments": segments_cache})
+
+    picked = []
+    for q in cached[:n]:
+        src_chunk = by_id.get(q.get("source_chunk_id", "")) or segment_chunks[0]
+        item = dict(q)
+        item["concept"] = q.get("concept") or concept
+        item["source"] = Segment(
+            lecture_id=src_chunk.lecture_id,
+            start=src_chunk.start,
+            end=src_chunk.end,
+            unit=src_chunk.unit,
+        ).model_dump()
+        picked.append(item)
+    return concept, picked

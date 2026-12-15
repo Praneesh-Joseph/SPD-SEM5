@@ -139,6 +139,22 @@ p { margin: 0; }
 .study-main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .player { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
 .player video { width: 100%; border-radius: 8px; background: #000; display: block; max-height: 62vh; }
+.player-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.checkin-toggle { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--paper); color: var(--muted); border-radius: 999px; padding: 5px 12px; font-size: 13px; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.checkin-toggle:hover { border-color: var(--accent); color: var(--ink); }
+.checkin-toggle.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.toggle-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: 0.55; transition: background 0.15s, opacity 0.15s; }
+.checkin-toggle.on .toggle-dot { background: var(--accent); opacity: 1; }
+.checkin-card { margin-top: 12px; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--accent); background: var(--paper); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent); display: flex; flex-direction: column; gap: 10px; }
+.checkin-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.checkin-head h4 { margin: 2px 0 0; font-size: 17px; }
+.checkin-skip { padding: 6px 12px; font-size: 13px; }
+.checkin-loading { padding: 6px 0; }
+.checkin-q { margin: 2px 0 4px; font-size: 16px; }
+.checkin-card .option { background: var(--card); padding: 9px 12px; }
+.checkin-card .feedback { margin-top: 4px; }
+.checkin-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.checkin-error-box { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .fake-video { aspect-ratio: 16 / 9; max-height: 62vh; width: 100%; border-radius: 8px; background: repeating-linear-gradient(135deg, var(--paper) 0 12px, var(--card) 12px 24px); display: grid; place-items: center; border: 1px dashed var(--line); }
 .fake-video-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 16px; }
 .fake-time { font: 600 52px var(--serif); }

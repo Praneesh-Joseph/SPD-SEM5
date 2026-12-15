@@ -33,6 +33,13 @@ export const api = {
   ask: (question, studentId, verify, history = [], subject = null) =>
     post("/ask", { question, student_id: studentId, verify, history, subject: subject || null }),
   quiz: (concept, n, studentId) => post("/quiz", { concept, n, student_id: studentId }),
+  checkinQuiz: (lectureId, start, end, n = 1, options = {}) =>
+    request("/quiz/checkin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lecture_id: lectureId, start, end, n }),
+      ...options,
+    }),
   answer: (studentId, questionId, choice) => post("/answer", { student_id: studentId, question_id: questionId, choice }),
   next: (studentId, subject = null) => post("/next", { student_id: studentId, subject: subject || null }),
   transcribe: (blob, options = {}) => {

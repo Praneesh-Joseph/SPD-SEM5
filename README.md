@@ -177,6 +177,18 @@ The first spoken question downloads the Whisper model (about 150 MB for `base`),
 downloads the configured Piper voice model (~63 MB) once into `backend/data/voices/` so everything runs
 completely offline after that. The microphone needs `http://localhost` (or https) and the browser's permission.
 
+## Video chapter check-in quizzes
+
+While watching a video lecture on the **Study** page, you can turn on **Chapter check-in quiz: On** right above the
+player (it is **Off** by default so playback is uninterrupted unless you opt in). When turned on:
+
+- Questions are prefetched silently ~45 seconds before the current chapter finishes (`POST /quiz/checkin`), using
+  only transcript chunks up to that chapter's end timestamp (never anything later in the video).
+- At the end of each watched chapter, the video pauses and shows 1–2 quick multiple-choice questions on that segment.
+- Click an option for instant feedback and explanation, click **↺ Rewatch that part** on a wrong answer to jump back
+  to the exact source timestamp, or click **Skip & Continue ▶** / **Continue watching ▶** anytime. Check-in answers
+  do not alter your BKT topic mastery score.
+
 ## Answers for questions outside the lectures
 
 By default the tutor only answers from your lectures. To also answer other questions, connect a second model. The reply then starts with "[It was not covered in this lecture, but this is the answer to your question]" so it is clear the answer did not come from the lecture. Only the question and the last few chat messages are sent to that service, never the lecture text.

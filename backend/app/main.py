@@ -17,9 +17,9 @@ from .config import settings
 from .rag.answer import answer_question
 from .rag.index import Retriever
 from .schemas import (
-    AnswerRequest, AnswerResponse, AskRequest, AskResponse, ConceptInfo, NextRequest, NextResponse,
-    QuizQuestionPublic, QuizRequest, QuizResponse, RenameRequest, Segment, SpeakRequest, YouTubeRequest,
-    BKTFitRequest, FinetuneRequest, MoveRequest, SubjectRequest, UseModelRequest,
+    AnswerRequest, AnswerResponse, AskRequest, AskResponse, CheckinQuestion, CheckinQuizRequest, CheckinQuizResponse,
+    ConceptInfo, NextRequest, NextResponse, QuizQuestionPublic, QuizRequest, QuizResponse, RenameRequest, Segment,
+    SpeakRequest, YouTubeRequest, BKTFitRequest, FinetuneRequest, MoveRequest, SubjectRequest, UseModelRequest,
 )
 from .store import (
     DOCUMENT_TYPES, UNCATEGORIZED, VIDEO_TYPES, add_subject, clean_subject, concept_map, lecture_dir,
@@ -31,7 +31,7 @@ from .rag.embed import active_embedding_model, set_active_embedding_model
 from .trust import verify_answer
 from .tutor import bkt_fit
 from .tutor.bkt import DEFAULT, active_params, load_student, mastery_of, record_answer, replay_all_students, reset_params
-from .tutor.quiz import find_question, get_quiz
+from .tutor.quiz import find_question, get_checkin_quiz, get_quiz
 from .tutor.recommend import next_topic
 
 _index_lock = threading.Lock()
@@ -435,6 +435,24 @@ def quiz(req: QuizRequest):
     return QuizResponse(
         concept=req.concept,
         questions=[QuizQuestionPublic(id=q["id"], question=q["question"], options=q["options"]) for q in questions],
+    )
+
+
+@app.post("/quiz/checkin", response_model=CheckinQuizResponse)
+def quiz_checkin(req: CheckinQuizRequest):
+    """1-2 check-in questions for a video chapter segment up to `req.end` (does not alter student BKT mastery)."""
+    if req.end <= req.start:
+        raise HTTPException(400, "Segment end time must be greater than start time.")
+    try:
+        concept, items = get_checkin_quiz(req.lecture_id, _retriever().chunks, req.start, req.end, req.n)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc))
+    return CheckinQuizResponse(
+        lecture_id=req.lecture_id,
+        concept=concept,
+        start=req.start,
+        end=req.end,
+        questions=[CheckinQuestion(**q) for q in items],
     )
 
 

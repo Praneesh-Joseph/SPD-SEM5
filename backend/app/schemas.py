@@ -87,6 +87,31 @@ class QuizResponse(BaseModel):
     questions: list[QuizQuestionPublic]
 
 
+class CheckinQuizRequest(BaseModel):
+    lecture_id: str
+    start: float = Field(default=0.0, ge=0.0)
+    end: float = Field(..., gt=0.0)
+    n: int = Field(default=1, ge=1, le=3)
+
+
+class CheckinQuestion(BaseModel):
+    id: str
+    question: str
+    options: list[str]
+    answer_index: int
+    explanation: str = ""
+    concept: str = ""
+    source: Segment | None = None
+
+
+class CheckinQuizResponse(BaseModel):
+    lecture_id: str
+    concept: str
+    start: float
+    end: float
+    questions: list[CheckinQuestion]
+
+
 class AnswerRequest(BaseModel):
     student_id: str
     question_id: str

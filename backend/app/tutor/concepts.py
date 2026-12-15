@@ -104,6 +104,7 @@ def relabel_lecture(lecture_id: str, log=print) -> list[str]:
     new = list(dict.fromkeys(c.concept for c in chunks))
     for topic in old | set(new):
         (settings.quizzes_dir / f"{slugify(topic)}.json").unlink(missing_ok=True)
+    (settings.quizzes_dir / "checkins" / f"{slugify(lecture_id)}.json").unlink(missing_ok=True)
     meta.update(status="ready")
     write_json(meta_path, meta)
     log(f"{len(new)} topics: {', '.join(new)}")
