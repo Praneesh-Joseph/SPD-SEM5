@@ -13,6 +13,7 @@ from ..config import settings
 _model = None
 _model_name = None
 _lock = threading.Lock()
+_transcribe_lock = threading.Lock()
 
 
 class NothingHeard(Exception):
@@ -37,13 +38,15 @@ def transcribe_clip(audio: bytes) -> dict:
         raise ValueError("The recording is empty.")
     model = get_model()
     try:
-        segments, info = model.transcribe(
-            io.BytesIO(audio),
-            language=settings.voice_language or None,
-            vad_filter=True,
-            beam_size=1,
-        )
-        text = " ".join(s.text.strip() for s in segments).strip()
+        with _transcribe_lock:
+            segments, info = model.transcribe(
+                io.BytesIO(audio),
+                language=settings.voice_language or None,
+                vad_filter=True,
+                vad_parameters={"min_silence_duration_ms": 400, "min_speech_duration_ms": 150},
+                beam_size=1,
+            )
+            text = " ".join(s.text.strip() for s in segments).strip()
     except Exception as exc:  # undecodable audio surfaces as various av/ctranslate2 errors
         raise ValueError(f"Could not read the recording: {exc}") from exc
     if not text:

@@ -154,10 +154,15 @@ python -m app.rag.ingest ~/Downloads/lecture1.mp4 --id lec2 --title "Lecture 2"
 
 ## Voice assistant
 
-In the "Ask the lecture" chat on the Study page, click the 🎤 button, speak your question, and click it again
-to stop. The recording is turned into text by Whisper on your own machine (`POST /voice/transcribe`), sent through
-the normal question flow, and the answer is read aloud by the browser. Use "Read aloud" / "Stop" under an answer
-to replay it, or untick "Read answers aloud" to turn it off.
+In the "Ask your materials" chat on the Study page, click the 🎤 button once to start **hands-free voice mode**
+(the button turns into ■). Just speak your question naturally—when you pause for ~1.4 seconds, the app detects
+that you finished speaking, transcribes the audio locally with Whisper (`POST /voice/transcribe`), sends the
+question through the normal `/ask` flow, and reads the answer aloud in the browser.
+
+While the tutor is reading an answer aloud, it keeps listening in the background: say **"stop"** at any time to
+interrupt the answer and ask your next question, or wait for it to finish speaking and it will automatically
+listen for your next prompt. Click the **■** button at any stage to exit hands-free mode and completely turn off
+the microphone. You can also use "Read aloud" / "Stop" under any answer to replay it manually.
 
 Settings in `backend/.env` (all optional):
 

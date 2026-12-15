@@ -4,7 +4,8 @@
 - **Active repo**: This folder (`AI-Tutor-main1`) is the active working repository. (Sibling folder `../AI-TUTOR-main` is a read-only reference snapshot of a teammate's updates that were merged here on 2026-12-15.)
 - **Branches & tags**:
   - `main` and tag `baseline-working`: Untouched baseline install before the voice assistant.
-  - `voice-assistant` (**current active branch**): Contains Voice Assistant Phase 1 **plus** the merged Subjects & Document Materials features (`.pdf`, `.docx`, `.ipynb`, `.md`, `.txt` ingestion, `DocumentViewer.jsx`, `/subjects` endpoints, subject-scoped `/ask` & `/next`, and Vite `/api` proxy).
+  - `voice-assistant` (**current active branch**): Contains Voice Assistant Phase 1 + merged Subjects & Document Materials features + Phase 2 Hands-Free Conversation (Web Audio VAD silence detection + local Whisper `"stop"` barge-in while TTS speaks).
+  - Tag `voice-assistant-merged` (`1f9b8f4`): Phase 1 voice assistant + merged Subjects/Documents right before Phase 2 hands-free (`git reset --hard voice-assistant-merged`).
   - Tag `voice-assistant-before-merge` (`ad34a23`): Exact working `voice-assistant` commit right before the teammate merge, kept for one-command rollback (`git reset --hard voice-assistant-before-merge`).
 
 ## Ongoing Task & Next Features

@@ -175,12 +175,14 @@ p { margin: 0; }
 .claims .mark { font-weight: 600; margin-right: 4px; }
 .ask-form { display: flex; gap: 8px; }
 .speak-btn { display: block; margin-top: 6px; font-size: 12px; }
-.mic { border: 1px solid var(--line); border-radius: 9px; background: var(--paper); padding: 0 12px; cursor: pointer; }
-.mic.listening { background: var(--bad); color: #fff; border-color: var(--bad); }
+.mic { border: 1px solid var(--line); border-radius: 9px; background: var(--paper); padding: 0 12px; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.mic.active, .mic.listening { background: var(--bad); color: #fff; border-color: var(--bad); }
 .mic:disabled { opacity: 0.5; cursor: default; }
 .voice-status { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; }
 .voice-error { color: var(--bad); margin: 6px 0 0; }
-.rec-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); animation: rec-pulse 1s infinite; }
+.rec-dot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--bad); animation: rec-pulse 1s infinite; }
+.rec-dot.hearing { background: var(--good); animation-duration: 0.55s; }
+.rec-dot.speaking { background: var(--accent); animation-duration: 0.9s; }
 @keyframes rec-pulse { 50% { opacity: 0.25; } }
 .ask-form input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; background: var(--paper); }
 

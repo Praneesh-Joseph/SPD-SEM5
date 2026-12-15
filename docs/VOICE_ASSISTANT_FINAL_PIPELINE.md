@@ -1,7 +1,10 @@
-# Voice Assistant: FINAL APPROVED PIPELINE (phase 1)
+# Voice Assistant: FINAL APPROVED PIPELINE (Phase 1 + Phase 2 Hands-Free)
 
-Status: **Phase 1 implemented on branch `voice-assistant` and merged with subject & document materials support (2026-12-15).**
-Phase 2 extensions or other new features will be started by the user in a new chat when they ask. Do not start before that.
+Status: **Phase 1 + Phase 2 Hands-Free Mode (with `"stop"` barge-in) implemented on branch `voice-assistant` (2026-12-15).**
+Rollback tags on `voice-assistant`:
+- `voice-assistant-merged` (`1f9b8f4`): Phase 1 voice + merged Subjects/Documents (before Phase 2 hands-free).
+- `voice-assistant-before-merge` (`ad34a23`): Phase 1 voice before the teammate merge.
+- `baseline-working` (`main`): Original untouched baseline.
 Background, decisions and progress checklist: `docs/VOICE_ASSISTANT_PLAN.md`.
 
 ## Phase 1 pipeline (build this first, finish it completely)
@@ -35,8 +38,10 @@ Click mic (stop)   -> POST /voice/transcribe (multipart audio)
 ### Order of work
 1. Backend STT + tests  2. Frontend mic + auto-send  3. Read-aloud  4. README  5. Real test in the app (speak and listen)
 
-## Phase 2: extensions (ONLY after phase 1 works end to end)
-These are postponed on purpose. Do not build them as part of phase 1.
-1. **Another TTS engine** besides the browser's (e.g. Piper, local and natural sounding), selected through `TTS_PROVIDER`; would add `POST /voice/speak` (text in, WAV out) and an extra voice model download.
-2. **Hands-free mode**: after the answer is read aloud, automatically listen again.
-3. **Decision 2 revisited (what happens after speaking)**: phase 1 auto-sends the transcript. The user has other ideas (for example review or edit before sending) and will explain them later.
+## Phase 2: extensions
+1. **Hands-free mode + `"stop"` barge-in (IMPLEMENTED)**:
+   - Clicking `🎤` starts continuous hands-free mode (`frontend/src/handsfree.js` + `AskPanel.jsx`); Web Audio `AnalyserNode` adaptive VAD detects speech start (`hearing`) and ~1.4s end-of-speech silence, automatically transcribing via `POST /voice/transcribe` and submitting to `POST /ask`.
+   - While `speechSynthesis` reads the answer aloud (`frontend/src/speech.js` with GC/watchdog protection), `watchForStop` monitors short speech bursts via local `faster-whisper` (browser-agnostic Option B). If `isStopCommand` matches `"stop"` (while ignoring speaker echo from the tutor's own answer), TTS stops immediately and hands-free listens for the next prompt.
+   - Clicking `■` at any stage exits hands-free mode, cancels TTS/in-flight requests, closes `AudioContext`, and stops all `MediaStream` tracks so the microphone is completely off.
+2. **Another TTS engine (POSTPONED)** besides the browser's (e.g. Piper, local and natural sounding), selected through `TTS_PROVIDER`; would add `POST /voice/speak` (text in, WAV out) and an extra voice model download.
+3. **Decision 2 revisited (POSTPONED — what happens after speaking)**: currently auto-sends the transcript. The user has other ideas (for example review or edit before sending) and will explain them later.

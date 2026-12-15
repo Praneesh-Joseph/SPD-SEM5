@@ -73,3 +73,24 @@ def test_speech_text_cleans_answer():
     raw = f"{PREFIX} Gradient descent **lowers** the loss [1] step by step [2, 3] ."
     assert tts.speech_text(raw) == "Gradient descent lowers the loss step by step."
     assert tts.speech_text("") == ""
+
+
+def test_is_stop_command_detects_barge_in_and_ignores_questions_and_echo():
+    # Direct stop commands
+    for phrase in ("stop", "Stop!", "okay, stop.", "please stop", "hey stop", "stop speaking", "uh stop"):
+        assert tts.is_stop_command(phrase) is True
+
+    # Real study questions must not match
+    for question in (
+        "What is early stopping?",
+        "Explain stop and wait protocol",
+        "Why do we remove stop words in NLP?",
+    ):
+        assert tts.is_stop_command(question) is False
+
+    # During TTS playback: multi-word interruption starting with "stop" matches,
+    # unless it is speaker echo from the tutor's own answer.
+    answer = "Stop words are removed before indexing [1] so retrieval stays fast."
+    assert tts.is_stop_command("Stop, I already understand this part", current_answer=answer) is True
+    assert tts.is_stop_command("Stop words are removed", current_answer=answer) is False
+    assert tts.is_stop_command("Stop!", current_answer=answer) is True

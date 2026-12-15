@@ -1,6 +1,6 @@
 # Voice Assistant: task, agreed plan and decisions
 
-Status: **phase 1 implemented on branch `voice-assistant` (merged with subject & document materials update); only the real speak-and-listen check in the app is left** (last updated 2026-12-15).
+Status: **Phase 1 + Phase 2 Hands-Free Mode (with `"stop"` barge-in) implemented on branch `voice-assistant`** (last updated 2026-12-15).
 Update the status and the "Progress" list below as work happens.
 
 ## The task (as given by the user)
@@ -19,9 +19,9 @@ Note agreed during planning: **Whisper only does speech to text, it cannot speak
 |---|---|---|
 | 1 | TTS engine | **Browser `speechSynthesis` first.** Get the whole pipeline working end to end, then consider others (Piper etc.). Keep a `TTS_PROVIDER` setting so others can be added later. |
 | 2 | After speaking | **Send the transcribed question automatically.** The user has further ideas about this for later. |
-| 3 | Recording style | **Click to start, click to stop** (toggle mic button). |
-| 4 | Where | **Only the chat ("Ask the lecture") panel on the Study page.** |
-| 5 | Hands-free mode (auto listen again after the answer) | **Not now.** Finish the basic pipeline first. |
+| 3 | Recording style | **Phase 1:** Click to start, click to stop. **Phase 2 (active):** Single 🎤 button starts hands-free mode with automatic silence detection (~1.4s pause); clicking ■ exits hands-free mode and releases the mic. |
+| 4 | Where | **Only the chat ("Ask your materials") panel on the Study page.** |
+| 5 | Hands-free mode (auto listen + `"stop"` barge-in) | **Implemented in Phase 2.** Auto-listens again after TTS finishes, and listens in the background *while* TTS speaks (Option B: local `faster-whisper` short-burst check) so saying `"stop"` interrupts speech and listens for the next prompt. |
 | 6 | Constraints | None for now. The user will add any later. |
 
 ## Agreed pipeline
@@ -67,22 +67,23 @@ Key idea: after transcription the text goes through the **existing `/ask` flow**
 - Short "Voice assistant" section in `README.md`.
 
 ## Later (explicitly postponed)
-- Better TTS engine (Piper, local and natural sounding), via `TTS_PROVIDER`.
+- Better TTS engine (Piper, local and natural sounding), via `TTS_PROVIDER` + `POST /voice/speak`.
 - User's own ideas about what happens after speaking (instead of auto-send).
-- Hands-free conversation mode.
 
 ## Environment notes (this dev machine)
 - Windows 11, 8 GB RAM, no GPU. Python 3.11 is run as `python` (not `py`).
 - `backend/.env` uses the low-end settings: `qwen3.5:2b`, `LLM_NUM_CTX=4096`, `WHISPER_MODEL=base`, `FALLBACK_PROVIDER=gemini,groq`.
 - Run tests from inside `backend/`: `.venv\Scripts\python.exe -m pytest -q tests`.
-  Two tests fail only because of the low-end `.env` (`test_health_reports_fallback`, `test_ollama_payload_and_thinking_removed`); 56 others pass.
+  Two tests fail only because of the low-end `.env` (`test_health_reports_fallback`, `test_ollama_payload_and_thinking_removed`); all other tests pass.
 - Start the app with `python start.py` from the project root.
 
 ## Progress
 - [x] Backend STT module + endpoint
 - [x] Settings + health
 - [x] Backend tests
-- [x] Frontend mic button + auto-send
+- [x] Frontend mic button + auto-send (Phase 1)
 - [x] Frontend read-aloud (browser TTS)
 - [x] README section
+- [x] Phase 2: Hands-free conversation (Web Audio VAD silence detection + continuous loop + full mic shutdown on ■)
+- [x] Phase 2: `"stop"` keyword barge-in during TTS playback (browser-agnostic local `faster-whisper` short-clip check + echo guard)
 - [ ] End-to-end check on the real app

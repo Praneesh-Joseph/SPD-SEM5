@@ -1,4 +1,4 @@
-export const API = import.meta.env.VITE_API_URL || "/api";
+export const API = import.meta.env?.VITE_API_URL || "/api";
 async function request(path, options = {}) {
   const res = await fetch(`${API}${path}`, options);
   if (!res.ok) {
@@ -35,10 +35,10 @@ export const api = {
   quiz: (concept, n, studentId) => post("/quiz", { concept, n, student_id: studentId }),
   answer: (studentId, questionId, choice) => post("/answer", { student_id: studentId, question_id: questionId, choice }),
   next: (studentId, subject = null) => post("/next", { student_id: studentId, subject: subject || null }),
-  transcribe: (blob) => {
+  transcribe: (blob, options = {}) => {
     const form = new FormData();
     form.append("audio", blob, "question.webm");
-    return request("/voice/transcribe", { method: "POST", body: form });
+    return request("/voice/transcribe", { method: "POST", body: form, ...options });
   },
   upload: (file, lectureId, title, subject) => {
     const form = new FormData();
